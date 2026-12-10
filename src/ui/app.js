@@ -144,7 +144,8 @@ const rareChips = (pairs) => pairs.map(([label, qty]) => `<span class="chip sm r
 function rareTiles(s) {
   const list = s.rare.filter((r) => r.qty > 0 || r.where === s.placeType);
   if (!list.length) return empty('gem', 'Nenhum drop raro nesta sessão. Em Outland caem boss token, fragmentos e osso.', '', 'inline');
-  return `<div class="tiles rare-grid">${list.map((r) => tile(withIcon(r, esc(r.label)), fmt(r.qty), '', r.qty > 0 ? 'rare' : 'zero')).join('')}</div>`;
+  // tile() escapa o título; aqui o título leva o ícone do item, então o bloco é montado direto.
+  return `<div class="tiles rare-grid">${list.map((r) => `<div class="tile ${r.qty > 0 ? 'rare' : 'zero'}"><div class="k">${withIcon(r, esc(r.label))}</div><div class="v">${fmt(r.qty)}</div></div>`).join('')}</div>`;
 }
 
 function frozenBox(a) {
