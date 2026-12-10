@@ -1839,7 +1839,9 @@ app.whenReady().then(() => {
   applyLoginItem();
   // Ajustes → "Abrir com as contas em pausa": a mesma conta pode estar rodando em outro computador
   // (ex.: no trabalho, 24/7). Aí nenhuma conecta sozinha; você liga na mão (Conectar) só as deste computador.
-  if (settings.startPaused) for (const acc of accounts) runtime(acc).paused = true;
+  // Desligado: cada conta conecta sozinha, no modo dela (Leve ou Navegador), como ao clicar em Conectar.
+  for (const acc of accounts) runtime(acc).paused = true;
+  if (!settings.startPaused && !TEST) for (const acc of accounts) resumeAccount(acc.id).catch((e) => diag(acc, `não conectou ao abrir: ${e.message}`));
   layout();
   nativeTheme.on('updated', () => pushState()); // tema "do sistema" acompanha o Windows/Linux
   if (settings.report.open && !TEST) toggleReport(true);
