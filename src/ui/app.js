@@ -431,6 +431,8 @@ function renderUltimatePanel(a) {
       <input type="checkbox" class="toggle" data-ultauto="enter" data-acc="${esc(a.id)}" ${a.ultAuto?.enter ? 'checked' : ''} /></label>
     <label class="opt"><div class="txt"><b>Ligar o Auto Hunt ao entrar</b><span>Se a caça automática estiver desligada quando o jogo abrir, liga.</span></div>
       <input type="checkbox" class="toggle" data-ultauto="hunt" data-acc="${esc(a.id)}" ${a.ultAuto?.hunt ? 'checked' : ''} /></label>
+    <label class="opt"><div class="txt"><b>Abrir o Navegador de caça</b><span>Abre o painel na aba REGISTRO ao entrar. Com ele aberto, o recarregamento só acontece se os encontros pararem de verdade.</span></div>
+      <input type="checkbox" class="toggle" data-ultauto="panel" data-acc="${esc(a.id)}" ${a.ultAuto?.panel ? 'checked' : ''} /></label>
     </div>
 
   <div class="section"><div class="section-head">${ic('play')}<div class="grow"><h2>Gravador de ações</h2>

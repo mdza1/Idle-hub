@@ -161,6 +161,7 @@ const ULTIMATE_HOST = 'ultimatepokeidle.com';
 const ultAutoOf = (acc) => ({
   enter: acc.ultAuto?.enter ?? true,
   hunt: acc.ultAuto?.hunt ?? true,
+  panel: acc.ultAuto?.panel ?? true,
   daily: false,
   expedition: false,
 });
@@ -1687,7 +1688,7 @@ const handlers = {
   },
   ultAuto: (id, key, value) => {
     const acc = accountById(id);
-    if (!acc || !isUltimate(acc) || !['enter', 'hunt'].includes(key)) return;
+    if (!acc || !isUltimate(acc) || !['enter', 'hunt', 'panel'].includes(key)) return;
     acc.ultAuto = { ...ultAutoOf(acc), [key]: !!value };
     saveAccounts();
     pushState();

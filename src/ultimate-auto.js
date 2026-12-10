@@ -56,8 +56,11 @@ const LOOK = `(() => {
   // Progresso visível da caça (painel "Navegador de caça"): número de encontros e o último encontro.
   // Muda a cada batalha (~5–20 s); se o painel estiver fechado, fica null e vale só a regra dos lotes.
   const txt = (document.body.innerText || '').replace(/\\s+/g, ' ');
-  const enc = txt.match(/encontros (\\d[\\d.]*)/i);
-  const last = txt.match(/[úu]ltimo encontro (.{1,60}?\\d{1,2}:\\d{2})/i);
+  // Aba RESUMO: "SESSÃO ... ENCONTROS 27" (sobe a cada encontro). Aba CAPTURAS: "ÚLTIMOS 5 ENCONTROS 5/5 ESCAPOU
+  // PORYGON-Z · NV. 996 17:41" (o número fica parado em 5/5; o que muda é o primeiro da lista).
+  // Aba REGISTRO: "REGISTRO 67 ENCONTROS" (sobe a cada encontro).
+  const enc = txt.match(/sess[ãa]o.{0,40}?encontros (\\d[\\d.]*)/i) || txt.match(/registro.{0,40}?(\\d[\\d.]*) encontros/i);
+  const last = txt.match(/[úu]ltimos? (?:\\d+ )?encontros? (?:\\d+\\/\\d+ )?(.{1,60}?\\d{1,2}:\\d{2})/i);
   const progress = enc || last ? (enc ? enc[1] : '') + '|' + (last ? last[1] : '') : null;
   return { screen: 'game', pill: true, on, how, progress, at: center(pill), html: pill.outerHTML.slice(0, 700) };
 })()`;
@@ -98,6 +101,12 @@ const EXPEDITION = {
   repeat: ['.uex-btn.is-primary', '^repetir'],
   close: ['.uex-x'],
 };
+// Navegador de caça (gravação de 10/12, 21:08): o botão do XP/h no topo abre o painel; depois a aba REGISTRO.
+const PANEL = {
+  open: ['button.h3-lcd', null, 'navegador de ca'],
+  any: ['.h3a-app'],
+  registro: ['.h3a-app', '^registro$'],
+};
 const DAILY_HOUR = 22;
 const EXP_EVERY_MS = 3 * 3600_000 + 60_000; // 3h01
 const EXP_RECHECK_MS = 10 * 60_000;
@@ -133,9 +142,11 @@ class UltimateAuto {
     this.lastScreen = null;
     this.dumped = false;
     this.huntClicked = false;
+    this.panelDone = false;
     this.onLoad = () => {
       this.armedUntil = Date.now() + ARM_MS * 2;
       this.huntClicked = false;
+      this.panelDone = false;
     };
     wc.on('did-finish-load', this.onLoad);
     this.timer = setInterval(() => this.tick().catch(() => {}), EVERY_MS);
@@ -217,6 +228,19 @@ class UltimateAuto {
     return true;
   }
 
+  // Abre o Navegador de caça na aba REGISTRO. Se o painel já estiver aberto, não mexe (você pode ter escolhido outra aba).
+  async openPanel() {
+    if (await this.find(PANEL.any)) return;
+    const open = await this.find(PANEL.open);
+    if (!open) return;
+    await this.click(open);
+    const tab = await this.waitFor(PANEL.registro, 6000);
+    if (tab) {
+      await this.click(tab);
+      this.log('Abri o Navegador de caça na aba REGISTRO.');
+    }
+  }
+
   // Rotinas e checagem de caça parada; só com o jogo aberto e sem outra rotina rodando.
   async chores(s, opts, now) {
     if (s.screen === 'other') {
@@ -284,13 +308,14 @@ class UltimateAuto {
 
   async tickInner() {
     const opts = this.getOpts();
-    if (!opts.enter && !opts.hunt && !opts.daily && !opts.expedition) return;
+    if (!opts.enter && !opts.hunt && !opts.panel && !opts.daily && !opts.expedition) return;
     const s = await this.wc.executeJavaScriptInIsolatedWorld(WORLD, [{ code: LOOK }]);
     if (!s) return;
     const now = Date.now();
     if (s.screen === 'game' && this.lastScreen !== 'game') {
       this.armedUntil = now + ARM_MS; // acabou de entrar
       this.huntClicked = false;
+      this.panelDone = false;
     }
     const sig = `${s.screen}|${s.pill}|${s.on}`;
     if (sig !== this.lastSig && this.debugFile) {
@@ -333,6 +358,12 @@ class UltimateAuto {
       this.huntClicked = true;
       await this.click(s.at);
       this.log('Liguei o AUTO HUNT.');
+      return;
+    }
+    // Uma vez por entrada no jogo, depois do Auto Hunt: abre o Navegador de caça (é dele que vem o contador de encontros).
+    if (s.screen === 'game' && opts.panel && !this.panelDone && now < this.armedUntil) {
+      this.panelDone = true;
+      await this.openPanel();
       return;
     }
     if (s.screen === 'game' && !this.probed && this.debugFile) {
