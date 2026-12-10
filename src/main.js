@@ -183,6 +183,11 @@ function huntWindow(r) {
   const typical = g[Math.floor(g.length / 2)];
   return Math.min(10 * 60_000, Math.max(HUNT_STALL_MS, HUNT_MIN_MS, typical * 2 + 60_000));
 }
+// Para RECARREGAR o jogo, só depois de 15 min sem nenhum lote. Em outro PC (10/12) o jogo estava normal na tela
+// (Auto Hunt ligado) e mesmo assim os lotes paravam por 4-5 min; recarregar a cada 5-6 min tirava a conta do jogo.
+// Se a caça travar de verdade, perde no máximo 15 min. (O aviso no painel continua usando huntWindow.)
+const HUNT_RELOAD_MS = 15 * 60_000;
+const reloadWindow = (r) => Math.max(huntWindow(r), HUNT_RELOAD_MS);
 const secs = (ms) => (ms < 120_000 ? `${Math.round(ms / 1000)} segundos` : `${Math.round(ms / 60_000)} minutos`);
 // pokeidle.io: resgatar o passe de batalha sozinho (padrão: ligado).
 const autoPasseOf = (acc) => acc.autoPasse ?? true;
@@ -410,9 +415,9 @@ function ensureView(acc) {
           else onGameEvent(acc.id, { kind: 'auto', text });
         },
         DEBUG ? path.join(app.getPath('userData'), 'ultimate-auto.log') : null,
-        () => Date.now() - (r.lastBatchAt ?? 0) < huntWindow(r),
+        () => Date.now() - (r.lastBatchAt ?? 0) < reloadWindow(r),
         path.join(app.getPath('userData'), `ultimate-rotinas-${acc.id}.json`),
-        () => huntWindow(r),
+        () => reloadWindow(r),
       );
       r.auto.onStall = () => stallSnapshot(acc, wc);
       r.ultSince = Date.now();
@@ -823,7 +828,7 @@ function tapUltimate(acc, wc) {
             r.lastBatchAt = now;
             if (r.stallReloads) diag(acc, `caça voltou depois de ${r.stallReloads} recarregamento(s)`);
             r.stallReloads = 0;
-            diag(acc, `lote de caça: ${data.reports.length} batalhas${gap !== null ? `, ${Math.round(gap / 1000)} s depois do anterior` : ''} (limite atual ${Math.round(huntWindow(r) / 1000)} s) · ${screenState(r)}`);
+            diag(acc, `lote de caça: ${data.reports.length} batalhas${gap !== null ? `, ${Math.round(gap / 1000)} s depois do anterior` : ''} (recarrega após ${Math.round(reloadWindow(r) / 60_000)} min sem lote) · ${screenState(r)}`);
           }
           const odd = (Array.isArray(data.reports) ? data.reports : [])
             .map((x) => x?.overworld_feed)
