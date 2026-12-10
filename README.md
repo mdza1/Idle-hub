@@ -103,7 +103,7 @@ Em **Ajustes → Aparência → Skin** você escolhe o visual. A troca é na hor
 | **Sakura** | | |
 | ![Sakura](design/skins/sakura/12-painel-conta.png) | | |
 
-Ícones da bandeja de cada skin:
+Ícones da bandeja de cada skin. Embaixo de cada um: normal, com a estrelinha de shiny (pisca até você abrir o IdleHub), conta caída (vermelho) e conta com aviso (laranja).
 
 ![Ícones da bandeja](design/skins/icones-bandeja.png)
 
