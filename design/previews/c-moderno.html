@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>IdleHub · Preview C · Moderno</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* Direção C: "Moderno" — navegação no topo, contas como abas grandes, muito respiro, vidro fosco e cantos bem redondos. */
+  :root { --bg: #0c0e1a; --glass: rgb(255 255 255 / .045); --glass2: rgb(255 255 255 / .08); --line: rgb(255 255 255 / .09); --text: #eef0fb; --dim: #9aa0bd; --faint: #6d7392; --violet: #8b7bff; --violet2: #b3a8ff; --gold: #ffcf5a; --ok: #4ade80; --warn: #fbbf24; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; color: var(--text); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", Inter, Cantarell, "Noto Sans", system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column;
+    background: radial-gradient(900px 500px at 10% -10%, rgb(139 123 255 / .22), transparent 60%), radial-gradient(700px 500px at 100% 110%, rgb(56 189 248 / .14), transparent 60%), var(--bg); }
+  .num { font-variant-numeric: tabular-nums; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 14px 24px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .logo i { width: 26px; height: 26px; border-radius: 9px; background: linear-gradient(135deg, var(--violet), #38bdf8); display: grid; place-content: center; font-style: normal; font-size: 14px; }
+  .nav { margin: 0 auto; display: flex; gap: 2px; padding: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; }
+  .nav a { padding: 7px 16px; border-radius: 999px; color: var(--dim); font-weight: 500; }
+  .nav a.on { background: var(--text); color: var(--bg); font-weight: 600; }
+  .nav .b { display: inline-grid; place-content: center; min-width: 18px; height: 18px; margin-left: 6px; border-radius: 9px; background: var(--warn); color: #1a1200; font-size: 11px; font-weight: 700; }
+  .icons { display: flex; gap: 8px; } .icons span { width: 36px; height: 36px; border-radius: 12px; display: grid; place-content: center; background: var(--glass); border: 1px solid var(--line); color: var(--dim); }
+  .accs { display: flex; gap: 10px; padding: 16px 24px 0; }
+  .acc { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); min-width: 0; }
+  .acc.on { background: var(--glass2); border-color: rgb(139 123 255 / .6); box-shadow: 0 0 0 3px rgb(139 123 255 / .15); }
+  .av { width: 34px; height: 34px; border-radius: 11px; display: grid; place-content: center; font-weight: 700; font-size: 13px; color: #0c0e1a; position: relative; flex: none; }
+  .av::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--ok); border: 2.5px solid var(--bg); }
+  .av.w::after { background: var(--warn); }
+  .acc b { display: block; font-size: 14px; } .acc small { color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .acc .g { margin-left: 8px; font-weight: 600; font-size: 13px; color: var(--violet2); }
+  .acc.add { color: var(--dim); border-style: dashed; padding: 8px 16px; }
+  main { flex: 1; min-height: 0; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .head { display: flex; align-items: flex-end; gap: 16px; }
+  .head h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+  .head p { margin: 4px 0 0; color: var(--dim); }
+  .head .sp { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); color: var(--text); font-weight: 500; font-size: 13px; }
+  .pill.primary { background: var(--violet); border-color: var(--violet); color: #fff; font-weight: 600; }
+  .seg { display: flex; padding: 3px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); } .seg span { padding: 6px 12px; border-radius: 9px; color: var(--dim); font-size: 13px; } .seg .on { background: var(--glass2); color: var(--text); }
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 22px; backdrop-filter: blur(10px); }
+  /* grade */
+  .grid4 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
+  .cell { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: var(--glass); }
+  .floating { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; z-index: 2; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgb(12 14 26 / .72); backdrop-filter: blur(8px); border: 1px solid rgb(255 255 255 / .12); font-size: 12px; font-weight: 600; }
+  .chip .d { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .floating .r { margin-left: auto; display: flex; gap: 6px; } .floating .r .chip { padding: 5px 8px; }
+  .cell .pv-game { border-radius: 0; } .cell .pv-game-hud { display: none; }
+  .lightc { height: 100%; padding: 56px 22px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .hero-n { display: flex; gap: 32px; align-items: flex-end; }
+  .hero-n small { display: block; color: var(--faint); font-size: 12px; margin-bottom: 2px; } .hero-n b { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+  .hero-n b.v { color: var(--violet2); } .hero-n .s { margin-left: auto; color: var(--violet2); }
+  .rares { display: flex; flex-wrap: wrap; gap: 8px; } .rare { padding: 6px 12px; border-radius: 12px; background: rgb(255 207 90 / .1); color: var(--gold); font-size: 13px; font-weight: 600; } .rare.z { background: var(--glass); color: var(--faint); font-weight: 500; }
+  .note { margin-top: auto; padding: 10px 14px; border-radius: 12px; background: rgb(251 191 36 / .1); color: var(--warn); font-size: 13px; }
+  .frozen { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; background: radial-gradient(circle at 50% 40%, rgb(139 123 255 / .18), transparent 60%), #10132a; }
+  .frozen .ic { font-size: 34px; } .frozen b { font-size: 18px; } .frozen span { color: var(--dim); }
+  /* painel */
+  .kpis { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; }
+  .kpi { padding: 20px 22px 46px; position: relative; overflow: hidden; } .kpi .spark svg { width: 100%; height: 40px; }
+  .kpi small { color: var(--dim); font-size: 13px; } .kpi b { display: block; font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; margin-top: 6px; } .kpi span { color: var(--faint); font-size: 13px; }
+  .kpi .spark { position: absolute; right: 0; bottom: 0; left: 0; opacity: .9; color: var(--violet); }
+  .kpi.gold b { color: var(--gold); }
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+  .box { padding: 20px 22px; overflow: hidden; } .box h2 { margin: 0 0 14px; font-size: 15px; font-weight: 600; display: flex; align-items: center; } .box h2 span { margin-left: auto; color: var(--faint); font-weight: 400; font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+  .stats div { padding: 12px 14px; border-radius: 14px; background: var(--glass); } .stats small { color: var(--faint); font-size: 12px; display: block; } .stats b { font-size: 20px; }
+  .feed { list-style: none; margin: 0; padding: 0; } .feed li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .feed .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-content: center; background: var(--glass2); flex: none; } .feed .ic.rare, .feed .ic.shiny { background: rgb(255 207 90 / .12); } .feed .ic.low { background: rgb(251 191 36 / .12); } .feed .ic.sale { background: rgb(74 222 128 / .12); }
+  .feed b { display: block; font-weight: 600; font-size: 13px; } .feed small { color: var(--dim); font-size: 12px; } .feed .t { margin-left: auto; color: var(--faint); font-size: 12px; }
+  /* visão geral */
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .acard { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .acard .h { display: flex; align-items: center; gap: 10px; } .acard .h b { font-size: 16px; } .acard .h small { color: var(--faint); display: block; font-size: 12px; }
+  .acard .mode { margin-left: auto; font-size: 12px; color: var(--dim); padding: 3px 9px; border-radius: 999px; background: var(--glass2); }
+  .acard .bign { font-size: 28px; font-weight: 700; letter-spacing: -.02em; } .acard .bign small { font-size: 13px; color: var(--faint); font-weight: 400; }
+  .acard .line { display: flex; justify-content: space-between; color: var(--dim); font-size: 13px; } .acard .line b { color: var(--text); font-weight: 600; }
+  .acard .spark { color: var(--violet); } .acard .spark svg { width: 100%; } .acard { gap: 8px; padding: 16px; } .acard .bign { font-size: 24px; } .compact .kpi { padding: 14px 20px 42px; } .compact .kpi b { font-size: 32px; margin-top: 2px; }
+  .bottom { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .goal { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .goal span { flex: 1; } .goal small { color: var(--faint); display: block; font-size: 12px; }
+  .goal .ck { display: flex; gap: 6px; } .goal .ck i { width: 22px; height: 22px; border-radius: 7px; background: var(--glass2); display: grid; place-content: center; font-style: normal; font-size: 12px; } .goal .ck i.y { background: var(--ok); color: #052e12; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo"><i>◓</i>IdleHub</div>
+  <div class="nav" id="nav"></div>
+  <div class="icons"><span title="Relatório">⧉</span><span title="Configurações">⚙</span></div>
+</div>
+<div class="accs" id="accs"></div>
+<main id="main"></main>
+<script src="shared.js"></script>
+<script>
+  const T = totals();
+  const sel = D.accounts[2];
+  const tabs = [['grid', 'Todas'], ['overview', 'Resumo'], ['hist', 'Histórico'], ['goals', 'Objetivos<span class="b">5</span>'], ['act', 'Atividade']];
+  document.getElementById('nav').innerHTML = tabs.map(([k, l]) => `<a class="${screen === k ? 'on' : ''}">${l}</a>`).join('');
+  document.getElementById('accs').innerHTML = D.accounts.map((a) => `<div class="acc ${screen === 'panel' && a === sel ? 'on' : ''}">
+    <div class="av ${a.status === 'warn' ? 'w' : ''}" style="background:${a.color}">${initial(a)}</div>
+    <div><b>${a.name} ${a.frozen ? '❄' : ''}</b><small>nv ${fmt(a.level)} · ${a.area} · ${a.mode === 'light' ? 'leve' : 'jogo'}</small></div><span class="g num">${short(a.goldH)}/h</span></div>`).join('') + '<div class="acc add">+ Conta</div>';
+  const rares = (a, all) => `<div class="rares">${Object.entries(a.rare).filter(([, q]) => all || q).map(([n, q]) => `<span class="rare ${q ? '' : 'z'}">${n} · ${q}</span>`).join('')}</div>`;
+  const icon = { rare: '💎', low: '🎒', sale: '💰', shiny: '✨' };
+  const M = document.getElementById('main');
+  if (screen === 'grid') {
+    M.innerHTML = `<div class="head"><div><h1>Todas as contas</h1><p class="num">${T.online} online · ${short(T.goldH)} gold/h · ${T.rare} drops raros</p></div><span class="sp"></span>
+      <span class="pill">❄ Congelar todas</span><div class="seg"><span class="on">Grade</span><span>Colunas</span><span>Foco</span></div></div>
+      <div class="grid4">${D.accounts.map((a) => {
+        const fl = `<div class="floating"><span class="chip"><span class="d" style="background:${a.status === 'warn' ? 'var(--warn)' : 'var(--ok)'}"></span>${a.name}</span><span class="chip num">${short(a.goldH)} gold/h</span>
+          <span class="r">${a.mode === 'browser' ? `<span class="chip">${a.frozen ? '☀' : '❄'}</span><span class="chip">⤢</span>` : ''}<span class="chip">Painel</span></span></div>`;
+        if (a.mode === 'light') return `<div class="cell">${fl}<div class="lightc"><div class="hero-n"><div><small>Gold por hora</small><b class="num">${short(a.goldH)}</b></div><div><small>XP por hora</small><b class="num v">${short(a.xpH)}</b></div>
+          <div class="s">${spark(a.spark, { w: 150, h: 46, stroke: 'currentColor', fill: 'rgb(139 123 255 / .12)', width: 2 })}</div></div>${rares(a, true)}${a.alert ? `<div class="note">🎒 ${a.alert}</div>` : `<div class="note" style="background:rgb(74 222 128 / .08);color:var(--ok)">🍃 Modo leve · ${a.place}</div>`}</div></div>`;
+        if (a.frozen) return `<div class="cell">${fl}<div class="frozen"><div class="ic">❄️</div><b>Tela congelada</b><span>A conta continua farmando.</span><span class="pill primary" style="justify-self:center">Descongelar</span></div></div>`;
+        return `<div class="cell">${fl}${game(a)}</div>`;
+      }).join('')}</div>`;
+  } else if (screen === 'panel') {
+    const a = sel;
+    M.innerHTML = `<div class="head"><div><h1>${a.name} <span style="color:var(--faint);font-weight:400">· ${a.nick}</span></h1><p>Nível ${fmt(a.level)} (${a.xpPct}%) · ${a.place} · 🍃 modo leve há ${a.session}</p></div><span class="sp"></span>
+      <span class="pill">⟳ Reconectar</span><span class="pill">🖥 Usar navegador</span><span class="pill">⋯</span></div>
+      <div class="kpis">
+        <div class="glass kpi"><small>Gold por hora</small><b class="num">${short(a.goldH)}</b><span>lucro de ${short(a.profit)} nesta sessão</span><div class="spark">${spark(a.spark, { w: 520, h: 40, stroke: 'currentColor', fill: 'rgb(139 123 255 / .14)', width: 2 })}</div></div>
+        <div class="glass kpi"><small>XP por hora</small><b class="num">${short(a.xpH)}</b><span>86,8 mi na sessão</span></div>
+        <div class="glass kpi gold"><small>Drops raros</small><b>${rareSum(a)}</b><span>em Outland</span></div></div>
+      <div class="cols">
+        <div class="glass box"><h2>Drops raros <span>sessão de ${a.session}</span></h2>${rares(a, true)}
+          <div class="stats"><div><small>Abates</small><b class="num">${fmt(a.kills)}</b></div><div><small>Bosses</small><b>3</b></div><div><small>Capturas</small><b>${a.captures}</b></div><div><small>Shinies</small><b>${a.shiny.join(' / ')}</b></div></div>
+          <h2 style="margin-top:22px">Mochila <span>automação ligada</span></h2><div class="rares"><span class="rare z" style="color:var(--text)">Ultra Ball · 1.240</span><span class="rare z" style="color:var(--text)">Hyper Potion · 310</span><span class="rare z" style="color:var(--text)">Revive · 42</span></div></div>
+        <div class="glass box"><h2>Avisos <span>últimas 2 h</span></h2><ul class="feed">${D.activity.slice(0, 5).map((e) => `<li><span class="ic ${e[2]}">${icon[e[2]]}</span><span><b>${e[3]}</b><small>${e[1]} · ${e[4]}</small></span><span class="t">${e[0]}</span></li>`).join('')}</ul></div>
+      </div>`;
+  } else {
+    M.innerHTML = `<div class="head"><div><h1>Bom farm 👋</h1><p class="num">${T.online} de 4 contas online há 1 h 55 · IdleHub usando ${D.usage.ram}</p></div><span class="sp"></span><span class="pill">⧉ Relatório flutuante</span></div>
+      <div class="kpis compact" style="grid-template-columns:1.3fr 1fr 1fr">
+        <div class="glass kpi"><small>Gold por hora · somado</small><b class="num">${short(T.goldH)}</b><span>${short(T.gold)} nesta sessão</span><div class="spark">${spark([1.4, 1.45, 1.5, 1.52, 1.48, 1.55, 1.58, 1.56, 1.57, 1.6, 1.59, 1.57], { w: 520, h: 40, stroke: 'currentColor', fill: 'rgb(139 123 255 / .14)', width: 2 })}</div></div>
+        <div class="glass kpi"><small>XP por hora · somado</small><b class="num">${short(T.xpH)}</b><span>312,4 mi hoje</span></div>
+        <div class="glass kpi gold"><small>Drops raros</small><b>${T.rare}</b><span>Osso 15 · Boss Token 6 · Chave 6</span></div></div>
+      <div class="cards">${D.accounts.map((a) => `<div class="glass acard"><div class="h"><div class="av ${a.status === 'warn' ? 'w' : ''}" style="background:${a.color}">${initial(a)}</div><div><b>${a.name}</b><small>${a.area}</small></div><span class="mode">${a.frozen ? '❄ ' : ''}${a.mode === 'light' ? 'leve' : 'jogo'}</span></div>
+        <div class="bign num">${short(a.goldH)} <small>gold/h</small></div><div class="spark">${spark(a.spark, { w: 260, h: 28, stroke: 'currentColor', fill: 'rgb(139 123 255 / .1)', width: 2 })}</div>
+        <div class="line"><span>XP/h</span><b class="num">${short(a.xpH)}</b></div><div class="line"><span>Raros</span><b style="color:var(--gold)">${rareSum(a)}</b></div></div>`).join('')}</div>
+</div>`;
+  }
+</script>
+</body>
+</html>

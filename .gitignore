@@ -1,0 +1,18 @@
+# dependências e builds
+node_modules/
+dist/
+*.tmp
+fotos/
+
+# dados pessoais: nunca suba (logins, gravações, diagnósticos)
+gravacoes/
+*.log
+*.jsonl
+session-*.json
+accounts.json
+settings.json
+ultimate-rotinas-*.json
+
+# sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+/* Imitação da tela do jogo, igual nas 3 previews. */
+.pv-game { position: relative; height: 100%; overflow: hidden; background: repeating-conic-gradient(#3d5ee8 0 25%, #4a6cf2 0 50%) 0 0 / 28px 28px; color: #fff; font: 600 11px/1 system-ui, sans-serif; }
+.pv-game-hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; }
+.pv-game-hud span { background: rgb(20 18 40 / .75); border: 1px solid rgb(255 255 255 / .25); border-radius: 4px; padding: 4px 7px; }
+.pv-game-scene { position: absolute; inset: 40px 12% 54px; display: flex; align-items: center; justify-content: space-around; background: linear-gradient(#9fd2ff, #cfeaff 55%, #7fbf62 55%, #5f9f45); border: 3px solid #3a2a1a; border-radius: 8px; box-shadow: 0 6px 0 rgb(0 0 0 / .25); }
+.pv-mon { width: 22%; aspect-ratio: 1; border-radius: 40% 40% 30% 30%; box-shadow: inset -6px -8px 0 rgb(0 0 0 / .18); }
+.pv-mon.you { background: #f08a3c; }
+.pv-mon.wild { background: #6a4bb0; transform: scaleX(-1); }
+.pv-vs { font-size: 18px; color: #3a2a1a; text-shadow: 0 1px 0 #fff; }
+.pv-game-bar { position: absolute; left: 12%; right: 12%; bottom: 36px; height: 8px; background: rgb(0 0 0 / .35); border-radius: 4px; overflow: hidden; }
+.pv-game-bar i { display: block; height: 100%; background: #ffd23f; }
+.pv-game-menu { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; }
+.pv-game-menu b { width: 20px; height: 20px; border-radius: 4px; background: #c2552f; border: 2px solid #3a2a1a; }
+.pv-game.big .pv-mon { width: 18%; }

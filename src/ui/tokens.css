@@ -1,0 +1,91 @@
+/* IdleHub design tokens 3.0 — visual "Pokédex" (direção A), com tema claro e escuro.
+   Só valores aqui; style.css usa var(). O tema vem de <html data-theme="light|dark">. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #f6f0e4;        /* fundo */
+  --paper-2: #efe6d3;      /* barra lateral */
+  --card: #fffdf8;         /* cartões */
+  --card-2: #ffffff;       /* campos, blocos dentro de cartões */
+  --ink: #1f2433;          /* texto */
+  --line: #1f2433;         /* contorno grosso */
+  --shadow-c: #1f2433;     /* sombra sólida */
+  --muted: #646876;
+  --dots: #d8cfbf;         /* linhas pontilhadas */
+  --red: #e3350d;
+  --red-d: #b72a09;
+  --on-red: #ffffff;
+  --gold: #c98a00;
+  --gold-bg: #fff3c4;
+  --ok: #17915a;
+  --ok-bg: #d9f7e6;
+  --warn: #b86f00;
+  --warn-bg: #fff1d6;
+  --bad: #c62b1c;
+  --bad-bg: #ffe0d6;
+  --info-bg: #dce8ff;
+  --frost-a: #dfeefb;
+  --frost-b: #eaf4fd;
+  --xp: #4fc3ff;
+  --focus: #2f7dff;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #171a24;
+  --paper-2: #1c2030;
+  --card: #232838;
+  --card-2: #2b3145;
+  --ink: #f1ece0;
+  --line: #07080c;
+  --shadow-c: #07080c;
+  --muted: #a6abbb;
+  --dots: #3a4156;
+  --red: #c92f0c;
+  --red-d: #8f2207;
+  --on-red: #ffffff;
+  --gold: #ffc53d;
+  --gold-bg: #4a3a12;
+  --ok: #4ade9a;
+  --ok-bg: #173f2e;
+  --warn: #f7b955;
+  --warn-bg: #46350f;
+  --bad: #ff7b6e;
+  --bad-bg: #4b2020;
+  --info-bg: #20304f;
+  --frost-a: #1d293a;
+  --frost-b: #233146;
+  --xp: #4fc3ff;
+  --focus: #6aa7ff;
+}
+
+:root {
+  /* tipografia (Windows: Segoe UI · Linux: Cantarell / Noto Sans / Ubuntu) */
+  --font: "Segoe UI Variable Text", "Segoe UI", Inter, Cantarell, "Noto Sans", Ubuntu, system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+
+  /* espaço, raio, contorno, sombra, movimento */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 18px; --r-pill: 999px;
+  --bw: 2px;
+  --sh-1: 2px 2px 0 var(--shadow-c);
+  --sh-2: 3px 3px 0 var(--shadow-c);
+  --sh-3: 4px 4px 0 var(--shadow-c);
+  --sh-hover: 4px 4px 0 var(--shadow-c);  /* cartão sob o mouse */
+  --sh-active: 5px 5px 0 var(--shadow-c); /* cartão escolhido */
+  --sh-dialog: 6px 6px 0 var(--shadow-c);
+  --t-fast: 120ms; --ease: cubic-bezier(.2, .7, .3, 1);
+
+  /* layout */
+  --header-h: 60px;
+  --sidebar-w: 264px;
+
+  /* nomes antigos (relatório flutuante) */
+  --bg-0: var(--paper); --bg-1: var(--paper-2); --bg-2: var(--card); --bg-3: var(--card-2);
+  --text: var(--ink); --text-2: var(--muted); --text-3: var(--muted);
+  --accent: var(--red); --rare: var(--gold); --brand: var(--red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; }
+}

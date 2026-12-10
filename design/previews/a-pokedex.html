@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>IdleHub · Preview A · Pokédex</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* Direção A: "Pokédex" — claro, divertido, cara de jogo. Contorno escuro grosso + sombra sólida (estilo adesivo). */
+  :root { --ink: #1f2433; --paper: #f6f0e4; --card: #fffdf8; --red: #e3350d; --red-d: #b72a09; --muted: #6b6f7d; --line: #1f2433; --gold: #f5a800; --gold-bg: #fff3c4; --ok: #20a565; --warn: #e08a00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; background: var(--paper); color: var(--ink); font: 14px/1.4 "Segoe UI", Cantarell, "Noto Sans", system-ui, sans-serif; display: grid; grid-template-rows: 64px 1fr; overflow: hidden; }
+  .num { font-variant-numeric: tabular-nums; }
+  header { background: var(--red); border-bottom: 3px solid var(--ink); display: flex; align-items: center; gap: 20px; padding: 0 20px; color: #fff; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+  .ball { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: linear-gradient(#fff 0 0) bottom / 100% 50% no-repeat, var(--red); position: relative; }
+  .ball::before { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--ink); }
+  .ball::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -7px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
+  .lights { display: flex; gap: 6px; } .lights i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); } .lights i:nth-child(1){background:#4fc3ff} .lights i:nth-child(2){background:#ffd23f} .lights i:nth-child(3){background:#3ecf8e}
+  nav { display: flex; gap: 6px; margin-left: 12px; }
+  nav a { padding: 7px 14px; border-radius: 999px; color: #fff; font-weight: 600; text-decoration: none; border: 2px solid transparent; }
+  nav a.on { background: #fff; color: var(--ink); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+  nav .badge { background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 800; margin-left: 4px; }
+  .usage { margin-left: auto; background: var(--red-d); border: 2px solid var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; }
+  .body { display: grid; grid-template-columns: 264px 1fr; min-height: 0; }
+  aside { padding: 18px 14px; border-right: 3px solid var(--ink); background: #efe6d3; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  aside h3 { margin: 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; }
+  .slot { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 10px 12px 10px 16px; position: relative; overflow: hidden; }
+  .slot::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--c); border-right: 2px solid var(--ink); }
+  .slot.on { background: #fff; transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+  .slot .top { display: flex; align-items: center; gap: 6px; } .slot b { font-size: 15px; flex: 1; }
+  .slot small { color: var(--muted); font-size: 12px; display: block; margin: 1px 0 6px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1.5px solid var(--ink); background: #fff; }
+  .tag.leve { background: #d9f7e6; } .tag.nav { background: #dce8ff; } .tag.frz { background: #e6f4ff; }
+  .hpbar { height: 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; }
+  .hpbar i { display: block; height: 100%; background: var(--c); }
+  .slot .g { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; font-weight: 700; }
+  .add { border: 2px dashed var(--ink); border-radius: 14px; padding: 10px; text-align: center; font-weight: 700; color: var(--muted); }
+  .foot { margin-top: auto; display: flex; gap: 8px; } .foot span { flex: 1; text-align: center; padding: 8px; background: var(--card); border: 2px solid var(--ink); border-radius: 10px; font-weight: 700; font-size: 12px; box-shadow: 2px 2px 0 var(--ink); }
+  main { padding: 20px 24px; overflow: hidden; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .titlebar { display: flex; align-items: center; gap: 12px; }
+  .titlebar h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  .titlebar .sub { color: var(--muted); font-weight: 600; }
+  .seg { margin-left: auto; display: flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; box-shadow: 2px 2px 0 var(--ink); background: #fff; }
+  .seg span { padding: 6px 14px; font-weight: 700; font-size: 13px; } .seg span + span { border-left: 2px solid var(--ink); } .seg .on { background: var(--ink); color: #fff; }
+  .btn { padding: 7px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-weight: 700; font-size: 13px; box-shadow: 2px 2px 0 var(--ink); }
+  .btn.red { background: var(--red); color: #fff; } .btn.gold { background: var(--gold); }
+  .card { background: var(--card); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
+  /* grade */
+  .grid4 { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; min-height: 0; }
+  .cell { display: flex; flex-direction: column; overflow: hidden; }
+  .cell-h { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; background: var(--c); border-bottom: 2px solid var(--ink); color: #fff; font-weight: 800; text-shadow: 0 1px 0 rgb(0 0 0 / .3); }
+  .cell-h .g { margin-left: auto; background: #fff; color: var(--ink); text-shadow: none; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+  .cell-h .ib { width: 26px; height: 26px; display: grid; place-content: center; background: #fff; color: var(--ink); text-shadow: none; border: 2px solid var(--ink); border-radius: 8px; font-size: 13px; }
+  .cell-b { flex: 1; min-height: 0; position: relative; }
+  .frozen { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #dfeefb 0 12px, #eaf4fd 12px 24px); display: grid; place-content: center; text-align: center; gap: 8px; }
+  .frozen .big { font-size: 42px; } .frozen b { font-size: 18px; }
+  .light { padding: 14px; display: flex; flex-direction: column; gap: 12px; height: 100%; }
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; }
+  .stat small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .stat b { font-size: 20px; font-weight: 800; }
+  .stat.gold { background: var(--gold-bg); }
+  .items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .item { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; background: var(--gold-bg); border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; font-size: 13px; }
+  .item i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--gold); display: grid; place-content: center; font-style: normal; font-size: 11px; }
+  .item.zero { background: #fff; color: var(--muted); border-style: dashed; } .item.zero i { background: #eee; }
+  .warnline { background: #fff1d6; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: 13px; }
+  /* painel */
+  .hero { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 18px 20px; background: linear-gradient(90deg, var(--c) 0 120px, var(--card) 120px); }
+  .avatar { width: 84px; height: 84px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); display: grid; place-content: center; font-weight: 900; font-size: 26px; box-shadow: 3px 3px 0 var(--ink); }
+  .hero h1 { margin: 0; font-size: 28px; font-weight: 900; } .hero .sub { color: var(--muted); font-weight: 600; }
+  .xp { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 800; font-size: 13px; } .xp .hpbar { width: 320px; height: 14px; } .xp .hpbar i { background: #4fc3ff; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .big-stat { padding: 16px 18px; }
+  .big-stat small { color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+  .big-stat b { display: block; font-size: 34px; font-weight: 900; letter-spacing: -.02em; }
+  .big-stat span { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .big-stat.gold { background: var(--gold-bg); }
+  .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+  .box { padding: 16px 18px; overflow: hidden; } .box h2 { margin: 0 0 12px; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .box h2 .pill { margin-left: auto; font-size: 12px; }
+  .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .feed { list-style: none; margin: 0; padding: 0; } .feed li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 2px dotted #d8cfbf; font-size: 13px; }
+  .feed .t { color: var(--muted); font-weight: 700; width: 42px; } .feed .ic { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--ink); display: grid; place-content: center; font-size: 13px; background: #fff; }
+  .feed .ic.rare { background: var(--gold-bg); } .feed .ic.low { background: #ffe0d6; } .feed .ic.sale { background: #d9f7e6; } .feed .ic.shiny { background: #fff3c4; }
+  .actions { display: flex; gap: 8px; }
+  /* visão geral */
+  table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+  th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 12px; }
+  td { background: #fff; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 12px; font-weight: 600; }
+  td:first-child { border-left: 2px solid var(--ink); border-radius: 12px 0 0 12px; } td:last-child { border-right: 2px solid var(--ink); border-radius: 0 12px 12px 0; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; } td { white-space: nowrap; }
+  .goal { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 2px dotted #d8cfbf; font-size: 13px; font-weight: 600; }
+  .goal span { flex: 1; } .dots { display: flex; gap: 4px; } .dots i { width: 18px; height: 18px; border-radius: 6px; border: 2px solid var(--ink); background: #fff; } .dots i.y { background: var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="ball"></div>IdleHub</div>
+  <div class="lights"><i></i><i></i><i></i></div>
+  <nav id="nav"></nav>
+  <div class="usage num" id="usage"></div>
+</header>
+<div class="body">
+  <aside id="side"></aside>
+  <main id="main"></main>
+</div>
+<script src="shared.js"></script>
+<script>
+  const T = totals();
+  const sel = D.accounts[2];
+  const tabs = [['grid', 'Todas'], ['overview', 'Visão geral'], ['hist', 'Histórico'], ['goals', 'Objetivos <span class="badge">5</span>'], ['act', 'Atividade'], ['cfg', 'Ajustes']];
+  document.getElementById('nav').innerHTML = tabs.map(([k, l]) => `<a class="${screen === k ? 'on' : ''}">${l}</a>`).join('');
+  document.getElementById('usage').textContent = `CPU ${D.usage.cpu}% · RAM ${D.usage.ram}`;
+  const max = Math.max(...D.accounts.map((a) => a.goldH));
+  document.getElementById('side').innerHTML = `<h3><span>Sua equipe</span><span>${D.accounts.length}/6</span></h3>` + D.accounts.map((a) => `
+    <div class="slot ${screen === 'panel' && a === sel ? 'on' : ''}" style="--c:${a.color}">
+      <div class="top"><b>${a.name}</b>${a.frozen ? '<span class="tag frz">❄</span>' : ''}<span class="tag ${a.mode === 'light' ? 'leve' : 'nav'}">${a.mode === 'light' ? 'Leve' : 'Jogo'}</span></div>
+      <small>nv ${fmt(a.level)} · ${a.place}</small>
+      <div class="hpbar"><i style="width:${(a.goldH / max) * 100}%"></i></div>
+      <div class="g num"><span>${short(a.goldH)} gold/h</span><span style="color:${a.status === 'warn' ? 'var(--warn)' : 'var(--ok)'}">● ${a.status === 'warn' ? 'atenção' : 'online'}</span></div>
+    </div>`).join('') + `<div class="add">+ Adicionar conta</div><div class="foot"><span>🪟 Relatório</span><span>❄ Congelar</span></div>`;
+
+  const items = (a, all) => `<div class="items">${Object.entries(a.rare).filter(([, q]) => all || q).map(([n, q]) => `<span class="item ${q ? '' : 'zero'}"><i>${q ? '★' : '·'}</i>${n} ×${q}</span>`).join('')}</div>`;
+  const M = document.getElementById('main');
+  if (screen === 'grid') {
+    M.innerHTML = `<div class="titlebar"><h1>Todas as contas</h1><span class="sub num">${T.online} online · ${short(T.goldH)} gold/h · ${fmt(T.rare)} raros</span>
+      <div class="seg"><span class="on">Grade</span><span>Colunas</span><span>Foco</span></div></div>
+      <div class="grid4">${D.accounts.map((a) => `<div class="card cell" style="--c:${a.color}">
+        <div class="cell-h">${a.name}<span style="opacity:.85;font-weight:600">nv ${fmt(a.level)}</span><span class="g num">${short(a.goldH)}/h</span>${a.mode === 'browser' ? `<span class="ib">${a.frozen ? '☀' : '❄'}</span><span class="ib">⤢</span>` : ''}<span class="ib">☰</span></div>
+        <div class="cell-b">${a.mode === 'light'
+          ? `<div class="light"><div class="stats3"><div class="stat gold"><small>Gold/h</small><b class="num">${short(a.goldH)}</b></div><div class="stat"><small>XP/h</small><b class="num">${short(a.xpH)}</b></div><div class="stat"><small>Abates</small><b class="num">${fmt(a.kills)}</b></div></div>${items(a, true)}${a.alert ? `<div class="warnline">🎒 ${a.alert}</div>` : ''}</div>`
+          : a.frozen ? `<div class="frozen"><div class="big">❄️</div><b>Tela congelada</b><span>O farm continua normalmente.</span><span class="btn red">Descongelar</span></div>` : game(a)}</div></div>`).join('')}</div>`;
+  } else if (screen === 'panel') {
+    const a = sel;
+    M.innerHTML = `<div class="card hero" style="--c:${a.color}"><div class="avatar">${initial(a)}</div>
+        <div><h1>${a.name} <span class="sub">· ${a.nick}</span></h1><div class="sub">🍃 Modo leve · ${a.place} · sessão de ${a.session}</div>
+        <div class="xp">Nv ${fmt(a.level)}<div class="hpbar"><i style="width:${a.xpPct}%"></i></div>${a.xpPct}%</div></div>
+        <div class="actions"><span class="btn">🔄 Reconectar</span><span class="btn">🖥️ Usar navegador</span><span class="btn">⚙</span></div></div>
+      <div class="row3">
+        <div class="card big-stat gold"><small>Gold por hora</small><b class="num">${short(a.goldH)}</b><span>lucro de ${short(a.profit)} na sessão</span></div>
+        <div class="card big-stat"><small>XP por hora</small><b class="num">${short(a.xpH)}</b><span>treinador</span></div>
+        <div class="card big-stat"><small>Drops raros</small><b class="num" style="color:var(--gold)">${rareSum(a)}</b><span>em Outland</span></div></div>
+      <div class="cols">
+        <div class="card box"><h2>💎 Bolsa de raros</h2>${items(a, true)}
+          <div class="mini"><div class="stat"><small>Abates</small><b class="num">${fmt(a.kills)}</b></div><div class="stat"><small>Bosses</small><b>3</b></div><div class="stat"><small>Capturas</small><b>${a.captures}</b></div><div class="stat"><small>Shinies</small><b>${a.shiny.join('/')}</b></div></div>
+          <h2 style="margin-top:16px">🎒 Mochila</h2><div class="items"><span class="item"><i>●</i>Ultra Ball ×1.240</span><span class="item"><i>+</i>Hyper Potion ×310</span><span class="item"><i>!</i>Revive ×42</span></div></div>
+        <div class="card box"><h2>🔔 Últimos avisos</h2><ul class="feed">${D.activity.filter((e) => e[1] === 'ACC3' || e[1] === 'ACC4').slice(0, 6).map((e) => `<li><span class="t num">${e[0]}</span><span class="ic ${e[2]}">${{ rare: '💎', low: '🎒', sale: '💰', shiny: '✨' }[e[2]]}</span><span><b>${e[3]}</b> · ${e[4]}</span></li>`).join('')}</ul></div>
+      </div>`;
+  } else {
+    M.innerHTML = `<div class="titlebar"><h1>Visão geral</h1><span class="sub">Sessão de 1 h 55</span></div>
+      <div class="row3" style="grid-template-columns:repeat(4,1fr)">
+        <div class="card big-stat"><small>Online</small><b>${T.online}/4</b><span>todas farmando</span></div>
+        <div class="card big-stat gold"><small>Gold por hora</small><b class="num">${short(T.goldH)}</b><span>${short(T.gold)} na sessão</span></div>
+        <div class="card big-stat"><small>XP por hora</small><b class="num">${short(T.xpH)}</b><span>somando as contas</span></div>
+        <div class="card big-stat"><small>Drops raros</small><b style="color:var(--gold)">${T.rare}</b><span>na sessão</span></div></div>
+      <div class="cols">
+        <div class="card box"><h2>📊 Contas</h2><table><tr><th>Conta</th><th>Local</th><th style="text-align:right">Gold/h</th><th style="text-align:right">XP/h</th><th>Tendência</th><th style="text-align:right">Raros</th></tr>
+          ${D.accounts.map((a) => `<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${a.color};border:2px solid var(--ink);margin-right:8px"></span>${a.name}</td><td style="color:var(--muted)">${a.area}</td><td class="n">${short(a.goldH)}</td><td class="n">${short(a.xpH)}</td><td style="color:${a.color}">${spark(a.spark, { w: 110, h: 26, width: 2.5 })}</td><td class="n" style="color:var(--gold)">${rareSum(a)}</td></tr>`).join('')}</table></div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-height:0">
+          <div class="card box"><h2>✅ Objetivos de hoje <span class="tag pill">5 pendentes</span></h2>${D.goals.slice(0, 3).map(([t, due, done]) => `<div class="goal"><span>${t}<br><small style="color:var(--muted)">${due}</small></span><div class="dots">${done.map((d) => `<i class="${d ? 'y' : ''}"></i>`).join('')}</div></div>`).join('')}</div>
+          <div class="card box"><h2>🔔 Atividade</h2><ul class="feed">${D.activity.slice(0, 2).map((e) => `<li><span class="t num">${e[0]}</span><span class="ic ${e[2]}">${{ rare: '💎', low: '🎒', sale: '💰', shiny: '✨' }[e[2]]}</span><span><b>${e[1]}</b> · ${e[4]}</span></li>`).join('')}</ul></div>
+        </div></div>`;
+  }
+</script>
+</body>
+</html>

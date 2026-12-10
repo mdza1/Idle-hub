@@ -1,0 +1,67 @@
+{
+    "name":  "idlehub",
+    "productName":  "IdleHub",
+    "version":  "0.1.0",
+    "private":  true,
+    "description":  "Hub para jogos idle de navegador: várias contas lado a lado, cada uma com seu perfil, painel de farm e avisos.",
+    "license":  "MIT",
+    "main":  "src/main.js",
+    "scripts":  {
+                    "start":  "electron .",
+                    "smoke":  "electron . --smoke",
+                    "icon":  "node scripts/make-icon.js",
+                    "dist":  "node scripts/make-icon.js \u0026\u0026 node scripts/brand-exe.js --remove \u0026\u0026 electron-builder --win nsis"
+                },
+    "dependencies":  {
+                         "ws":  "^8.23.1"
+                     },
+    "devDependencies":  {
+                            "electron":  "^45.6.2",
+                            "electron-builder":  "^26.18.0"
+                        },
+    "allowScripts":  {
+                         "electron":  true
+                     },
+    "build":  {
+                  "appId":  "IdleHub",
+                  "productName":  "IdleHub",
+                  "copyright":  "Licença MIT",
+                  "directories":  {
+                                      "output":  "dist",
+                                      "buildResources":  "build"
+                                  },
+                  "files":  [
+                                "src/**/*",
+                                "package.json"
+                            ],
+                  "electronDist":  "node_modules/electron/dist",
+                  "electronVersion":  "45.6.2",
+                  "asar":  true,
+                  "win":  {
+                              "target":  [
+                                             "nsis"
+                                         ],
+                              "icon":  "build/icon.ico",
+                              "executableName":  "IdleHub"
+                          },
+                  "nsis":  {
+                               "oneClick":  false,
+                               "perMachine":  false,
+                               "allowToChangeInstallationDirectory":  true,
+                               "createDesktopShortcut":  true,
+                               "createStartMenuShortcut":  true,
+                               "shortcutName":  "IdleHub",
+                               "installerIcon":  "build/icon.ico",
+                               "uninstallerIcon":  "build/icon.ico",
+                               "installerHeaderIcon":  "build/icon.ico",
+                               "runAfterFinish":  true,
+                               "deleteAppDataOnUninstall":  false,
+                               "installerLanguages":  [
+                                                          "pt_BR"
+                                                      ],
+                               "language":  "1046",
+                               "artifactName":  "IdleHub-Instalador-${version}.${ext}",
+                               "uninstallDisplayName":  "IdleHub"
+                           }
+              }
+}
