@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-skin="neon">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: sprite:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
   <title>IdleHub · Relatório</title>
   <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="skins.css" />
@@ -24,6 +24,8 @@
     .racc .where { color: var(--muted); font-size: 12px; font-weight: 600; margin: 1px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .racc .mini-kpis { margin-bottom: 0; }
     .racc .chips { margin-top: 8px; gap: 4px; }
+    .racc.has-ring { padding-left: 74px; }
+    .racc > .ring { position: absolute; left: 18px; top: 12px; }
   </style>
 </head>
 <body>

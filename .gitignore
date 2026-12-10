@@ -4,6 +4,9 @@ dist/
 *.tmp
 fotos/
 
+# imagens dos Pokémon (© Nintendo/Game Freak): o app baixa sozinho; scripts/get-sprites.js copia uma cópia local, que não vai para o GitHub
+sprites/
+
 # dados pessoais: nunca suba (logins, gravações, diagnósticos)
 gravacoes/
 *.log

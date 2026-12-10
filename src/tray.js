@@ -98,7 +98,15 @@ const EMBLEMS = {
 
 // Desenha o emblema da skin em memória, com bordas suaves (4x4 amostras por pixel).
 // O losango neon (padrão) também vira o ícone do app e do instalador (scripts/make-icon.js).
-function appIconBitmap(size = 32, status = 'ok', skin = 'neon') {
+// Estrela rosa de 4 pontas no canto de cima (shiny apareceu), com contorno escuro.
+const STAR = { pink: bgr('#ff5ad1'), dark: bgr('#3a1030') };
+function starAt(x, y) {
+  const f = Math.sqrt(Math.abs(x - 0.55)) + Math.sqrt(Math.abs(y + 0.55));
+  if (f > 0.7) return null;
+  return f > 0.52 ? STAR.dark : STAR.pink;
+}
+
+function appIconBitmap(size = 32, status = 'ok', skin = 'neon', star = false) {
   const em = EMBLEMS[skin] ?? EMBLEMS.neon;
   const top = status === 'down' ? bgr('#f03c3c') : status === 'warn' ? bgr('#f5aa28') : em.edge;
   const buf = Buffer.alloc(size * size * 4);
@@ -112,7 +120,7 @@ function appIconBitmap(size = 32, status = 'ok', skin = 'neon') {
         for (let sx = 0; sx < S; sx++) {
           const x = (px + (sx + 0.5) / S - size / 2) / r;
           const y = (py + (sy + 0.5) / S - size / 2) / r;
-          const col = em.draw(x, y, top);
+          const col = (star && starAt(x, y)) || em.draw(x, y, top);
           if (!col) continue;
           b += col[0];
           g += col[1];
@@ -131,8 +139,8 @@ function appIconBitmap(size = 32, status = 'ok', skin = 'neon') {
   return buf;
 }
 
-function appIcon(size = 32, status = 'ok', skin = 'neon') {
-  const buf = appIconBitmap(size, status, skin);
+function appIcon(size = 32, status = 'ok', skin = 'neon', star = false) {
+  const buf = appIconBitmap(size, status, skin, star);
   for (let i = 0; i < buf.length; i += 4) {
     // O Electron espera alfa pré-multiplicado.
     const a = buf[i + 3] / 255;
@@ -182,10 +190,27 @@ class AppTray {
   setSkin(skin) {
     if (skin === this.skin || !this.tray || this.tray.isDestroyed()) return;
     this.skin = skin;
-    this.tray.setImage(appIcon(32, this.status ?? 'ok', skin));
+    this.draw(!!this.blink);
+  }
+
+  draw(star = false) {
+    if (this.tray && !this.tray.isDestroyed()) this.tray.setImage(appIcon(32, this.status ?? 'ok', this.skin, star));
+  }
+
+  // Shiny apareceu: a estrelinha pisca até você abrir o IdleHub (shiny(false)).
+  shiny(on) {
+    if (!!on === !!this.blink) return;
+    clearInterval(this.blink);
+    this.blink = null;
+    if (on) {
+      let lit = true;
+      this.blink = setInterval(() => this.draw((lit = !lit)), 700);
+    }
+    this.draw(!!on);
   }
 
   destroy() {
+    clearInterval(this.blink);
     if (this.tray && !this.tray.isDestroyed()) this.tray.destroy();
   }
 }

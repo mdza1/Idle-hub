@@ -4,6 +4,17 @@
 const api = window.idlehub;
 let last = '';
 const COLORS = ['#ef4b4b', '#4f8cff', '#3ecf8e', '#f7b731', '#a46bff', '#ff7ab6', '#2ec4d6', '#ff9248'];
+const spr = (x) => (x?.img ? `<img class="spr" src="${esc(x.img)}" alt="" draggable="false" />` : '');
+document.addEventListener('error', (e) => e.target?.classList?.contains('spr') && e.target.classList.add('gone'), true);
+// Anel igual ao da barra lateral: nível, Pokémon ativo no meio e o que está caçando no selo.
+function ring(a) {
+  const st = a.stats;
+  const p = st.profile ?? {};
+  const pct = p.xpProximo ? Math.min(100, Math.round(((p.xpNivel ?? 0) / p.xpProximo) * 100)) : 0;
+  const initial = (String(a.name).match(/\d+$/)?.[0] ?? String(a.name).trim().charAt(0).toUpperCase()) || '?';
+  const hunt = st.wild?.img && a.status !== 'paused' ? `<span class="hunt ${st.wild.shiny ? 'shiny' : ''}">${spr(st.wild)}</span>` : '';
+  return `<span class="ring" style="--p:${pct}"><span class="face">${st.active?.img ? spr(st.active) : `<b>${esc(initial)}</b>`}</span>${hunt}<i class="sdot ${esc(a.status)}"></i></span>`;
+}
 
 function render(s) {
   document.documentElement.dataset.theme = s.theme;
@@ -28,7 +39,7 @@ function render(s) {
       .map((a, i) => {
         const st = a.stats;
         const se = st.session;
-        const head = `<div class="head"><span class="dot ${esc(a.status)}" title="${esc(STATUS[a.status])}"></span><b>${esc(a.name)}</b>`;
+        const head = `<div class="head">${a.game?.farm ? '' : `<span class="dot ${esc(a.status)}" title="${esc(STATUS[a.status])}"></span>`}<b title="${esc(STATUS[a.status])}">${esc(a.name)}</b>`;
         if (!a.game?.farm) {
           return `<button class="racc" style="--c:${COLORS[i % COLORS.length]}" data-id="${esc(a.id)}" title="Abrir esta conta">
             ${head}<span>${a.frozen ? 'congelada' : esc(STATUS[a.status])}</span></div>
@@ -38,8 +49,8 @@ function render(s) {
         const raros = st.rare.reduce((n, r) => n + r.qty, 0);
         const chips = st.rare.filter((r) => r.qty > 0).map((r) => `<span class="chip sm rare">${esc(r.label)} ${fmt(r.qty)}</span>`).join('');
         const alerts = [...st.alerts.map((al) => [al.level === 'out' ? 'bad' : '', al.text]), ...(a.message ? [[a.status === 'stopped' ? 'bad' : '', a.message]] : [])];
-        return `<button class="racc" style="--c:${COLORS[i % COLORS.length]}" data-id="${esc(a.id)}" title="Abrir o painel desta conta">
-          ${head}<span>${a.frozen ? 'congelada · ' : ''}${a.game?.ultimate ? 'ultimate' : a.mode === 'light' ? 'leve' : 'jogo'} · ${dur(Date.now() - se.start)}</span></div>
+        return `<button class="racc has-ring" style="--c:${COLORS[i % COLORS.length]}" data-id="${esc(a.id)}" title="Abrir o painel desta conta">
+          ${ring(a)}${head}<span>${a.frozen ? 'congelada · ' : ''}${a.game?.ultimate ? 'ultimate' : a.mode === 'light' ? 'leve' : 'jogo'} · ${dur(Date.now() - se.start)}</span></div>
           <div class="where">${esc([st.profile.level != null ? `nv ${fmt(st.profile.level)}` : null, st.place ?? STATUS[a.status], a.metrics ? mb(a.metrics.mem) : null].filter(Boolean).join(' · '))}</div>
           <div class="mini-kpis">
             <div><div class="k">Gold/h</div><div class="v">${short(se.perHour.gold)}</div></div>

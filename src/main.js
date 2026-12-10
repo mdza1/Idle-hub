@@ -4,8 +4,11 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const {
-  app, BrowserWindow, WebContentsView, ipcMain, session, Notification, shell, dialog, powerSaveBlocker, nativeTheme,
+  app, BrowserWindow, WebContentsView, ipcMain, session, Notification, shell, dialog, powerSaveBlocker, nativeTheme, protocol, net,
 } = require('electron');
+const sprites = require('./sprites');
+sprites.registerScheme(protocol); // sprite:// (imagens dos Pokémon) precisa ser registrado antes do app ficar pronto
+let spriteServer = null;
 const { readJson, writeJson, removeFile } = require('./store');
 const { LightClient } = require('./light');
 const { AccountStats } = require('./stats');
@@ -93,6 +96,8 @@ const DEFAULT_SETTINGS = {
   openAtLogin: false,
   startHidden: false,
   startPaused: false, // abrir com todas as contas em pausa (Ajustes → Aplicativo)
+  sidebarMini: false, // barra lateral recolhida (só os anéis com o Pokémon de cada conta)
+  sprites: true, // mostrar as imagens dos Pokémon e itens
   preventSleep: true,
   reloadEveryMin: 0,
   reloadClearCache: false,
@@ -1111,6 +1116,7 @@ function hideToTray() {
 
 function showWindow() {
   if (!win) return;
+  tray?.shiny(false);
   if (ghost) {
     ghost = false;
     win.setIgnoreMouseEvents(false);
@@ -1122,24 +1128,62 @@ function showWindow() {
   win.focus();
 }
 
+// ---------- imagens (PokéSprite, ver sprites.js) ----------
+// Caminho da imagem de um aviso: o Pokémon do shiny/desmaio ou o item do drop.
+function eventImage(ev) {
+  if (!settings.sprites || !ev?.name) return null;
+  if (ev.kind === 'shiny-seen' || ev.kind === 'shiny-caught') return sprites.monPath({ name: ev.name, shiny: true });
+  if (ev.kind === 'faint') return sprites.monPath({ name: ev.name });
+  if (ev.kind === 'rare') return sprites.itemPath(ev.name);
+  return null;
+}
+
+// Aviso do sistema, com a foto do Pokémon quando há (baixa a imagem se ainda não tiver; no máximo 3 s de espera).
+async function showNotice(img, opts, wire) {
+  if (img && spriteServer) {
+    const file = await Promise.race([spriteServer.file(img), new Promise((r) => setTimeout(() => r(null), 3000))]).catch(() => null);
+    if (file) opts.icon = file;
+  }
+  const n = new Notification(opts);
+  wire(n);
+  n.show();
+}
+
+// Acrescenta "img" (sprite://…) aos Pokémon e itens que a interface mostra.
+function withSprites(stats) {
+  if (!settings.sprites) return stats;
+  const mon = (m) => (m ? { ...m, img: sprites.spriteUrl(sprites.monPath(m)) } : m);
+  const item = (d) => ({ ...d, img: sprites.spriteUrl(sprites.itemPath(d.name ?? d.label)) });
+  return {
+    ...stats,
+    active: mon(stats.active),
+    wild: mon(stats.wild),
+    team: Array.isArray(stats.team) ? stats.team.map(mon) : stats.team,
+    caught: Array.isArray(stats.caught) ? stats.caught.map(mon) : stats.caught,
+    drops: Array.isArray(stats.drops) ? stats.drops.map(item) : stats.drops,
+    rare: Array.isArray(stats.rare) ? stats.rare.map(item) : stats.rare,
+    bag: Array.isArray(stats.bag) ? stats.bag.map(item) : stats.bag,
+  };
+}
+
 function onGameEvent(id, ev) {
   const acc = accountById(id);
   if (!acc) return;
   const r = runtime(acc);
   const [title, body] = EVENT_TEXT[ev.kind]?.(ev) ?? [ev.kind, ''];
-  r.events.unshift({ at: Date.now(), kind: ev.kind, title, body });
+  const img = eventImage(ev);
+  r.events.unshift({ at: Date.now(), kind: ev.kind, title, body, img: sprites.spriteUrl(img) });
   r.events.length = Math.min(r.events.length, 100);
   if (!settings.notify[ev.kind] || TEST) return;
   const label = r.stats.profile.nick ? `${acc.name} (${r.stats.profile.nick})` : acc.name;
-  if (Notification.isSupported()) {
-    const n = new Notification({ title: `${title} — ${label}`, body, silent: true });
+  if (ev.kind === 'shiny-seen' || ev.kind === 'shiny-caught') tray?.shiny(!win?.isFocused());
+  if (Notification.isSupported()) showNotice(img, { title: `${title} — ${label}`, body, silent: true }, (n) => {
     n.on('click', () => {
       selected = { id, page: acc.mode === 'browser' && ev.kind === 'pm' ? 'game' : 'panel' };
       showWindow();
       layout();
     });
-    n.show();
-  }
+  });
   if (settings.sound) win?.webContents.send('sound', ev.kind);
 }
 
@@ -1364,7 +1408,7 @@ function accountState(acc) {
       ? 'Em pausa: clique em Conectar para a conta entrar no jogo. (Não reconecta sozinha, para não brigar com a mesma conta aberta em outro computador.)'
       : (acc.mode === 'light' ? r.lightMessage : r.pageError
         ?? (isUltimate(acc) && status === 'stopped' ? `Sem caçar há mais de ${secs(huntWindow(r))} (Auto Hunt desligado ou conexão caiu). O IdleHub tenta recarregar sozinho.` : null)),
-    stats,
+    stats: withSprites(stats),
     events: r.events.slice(0, 20),
   };
 }
@@ -1697,7 +1741,7 @@ const handlers = {
   },
   settings: (patch) => {
     if (patch && typeof patch === 'object') {
-      for (const k of ['sound', 'closeToTray', 'startHidden', 'startPaused', 'preventSleep', 'reloadClearCache', 'autoUltra']) {
+      for (const k of ['sound', 'closeToTray', 'startHidden', 'startPaused', 'preventSleep', 'reloadClearCache', 'autoUltra', 'sidebarMini', 'sprites']) {
         if (typeof patch[k] === 'boolean') settings[k] = patch[k];
       }
       if (typeof patch.openAtLogin === 'boolean') {
@@ -1786,6 +1830,7 @@ app.whenReady().then(() => {
     acc.frozen ??= false;
     acc.gameMode ??= null;
   }
+  spriteServer = sprites.serve({ protocol, net, cacheDir: path.join(app.getPath('userData'), 'sprites'), localDir: path.join(__dirname, '..', 'sprites'), log: (t) => diag(null, t) });
   const startHidden = process.argv.includes('--hidden') && settings.startHidden;
   createWindow(startHidden);
   // Abriu escondido com o Windows: quando as abas existirem, passa para o modo invisível (o Ultimate continua caçando).

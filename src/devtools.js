@@ -15,7 +15,9 @@ function fakeFarm(ctx, id, i, nick, level) {
     itensNossos: [{ id: 50, name: 'Hyper Potion', npcPrice: 60, category: 'heal' }, { id: 51, name: 'Revive', npcPrice: 300, category: 'revive' }],
     estado: {
       nick, level, gold: 1.4e9 - i * 3e8, diamonds: 9, orbs: 0, xpNivel: 48e6, xpProximo: 105e6,
-      huntSlug: i === 0 ? 'snover' : 'toxi', activeId: 1, pokemons: [{ id: 1, nome: 'Charizard', level: level - 13, hp: 19050, maxHp: 37488 }],
+      huntSlug: i === 0 ? 'snover' : 'toxi', activeId: 1,
+      pokemons: [['Charizard', 'Dragapult', 'Metagross', 'Gengar'][i % 4], 'Lucario', 'Garchomp', 'Gardevoir', 'Tyranitar']
+        .map((nome, k) => ({ id: k + 1, nome, level: level - 13 - k * 40, hp: 19050, maxHp: 37488 })),
       balls: { 1: 2384 }, items: { 50: 376, 51: i === 3 ? 4 : 212 },
       automation: { ballIds: [1], potionIds: [50], reviveIds: [51], autoBallAteCapturar: true, autoPotion: true, autoRevive: true },
       passe: { ultimo: i % 2 ? Math.floor((Date.now() - 3 * 3600_000) / 86_400_000) : 0 },
@@ -31,7 +33,10 @@ function fakeFarm(ctx, id, i, nick, level) {
     if (i === 2) evs.push({ k: 'morte', quem: 'selvagem', xp: 1, ouro: 1, drops: [{ nome: 'Shiny Stone Fragment', qtd: 1 }] });
   }
   for (let k = 0; k < 30; k++) evs.push({ k: 'cura', itemId: 50 });
+  for (const [k, nome] of ['Toxicroak', 'Croagunk', 'Toxicroak', 'Skorupi', 'Drapion', 'Toxicroak', 'Snover'].slice(0, 3 + i).entries())
+    evs.push({ k: 'capturado', pokemon: { nome, shiny: i === 2 && k === 1 } });
   evs.push({ k: 'spawn', slot: 1, nome: i === 0 ? 'Snover' : 'Toxicroak', level: i === 0 ? 1000 : 150, hp: 40, maxHp: 100 });
+  if (i === 2) evs.push({ k: 'bola', ballId: 1, shiny: true });
   r.stats.handle({ t: 'batalha', ev: evs });
   if (i === 1) r.stats.handle({ t: 'batalha', ev: [{ k: 'marketVendido', descricao: 'Sacrifice Bone x5', valor: 250000, moeda: 'gold' }] });
 }
@@ -112,6 +117,11 @@ async function demo(ctx, outDir) {
   await shot('11-visao-geral.png');
   H.select(ids[2], 'panel');
   await shot('12-painel-conta.png');
+  // barra lateral recolhida (só os anéis); as abas do jogo se ajustam sozinhas
+  H.settings({ sidebarMini: true });
+  H.select(null, 'grid');
+  await shot('16-barra-recolhida.png', 2500);
+  H.settings({ sidebarMini: false });
   H.select(null, 'settings');
   await shot('8-configuracoes.png');
   win.webContents.executeJavaScript('document.querySelector("#stage").scrollTop = 99999');

@@ -30,6 +30,47 @@ const initialOf = (a) => {
   const m = String(a.name).match(/\d+$/);
   return m ? m[0] : String(a.name).trim().charAt(0).toUpperCase() || '?';
 };
+// ---------- imagens dos Pokémon e itens (sprite://, ver src/sprites.js) ----------
+// "img" vem pronto do processo principal; sem imagem (ou se falhar), não mostra nada.
+const spr = (x, cls = '') => (x?.img ? `<img class="spr ${cls}" src="${esc(x.img)}" alt="" draggable="false" />` : '');
+const withIcon = (x, text) => (x?.img ? `<span class="with-ic">${spr(x, 'ic')}${text}</span>` : text);
+// A CSP não deixa usar onerror no HTML: imagem que não carregou some por aqui.
+document.addEventListener('error', (e) => e.target?.classList?.contains('spr') && e.target.classList.add('gone'), true);
+
+// Anel da conta: progresso do nível na cor da conta, o Pokémon ativo no meio,
+// o que está caçando no selo de baixo (rosa se for shiny) e o status no pontinho.
+function ring(a, size = '') {
+  const s = a.stats;
+  const p = s.profile ?? {};
+  const pct = p.xpProximo ? Math.min(100, Math.round(((p.xpNivel ?? 0) / p.xpProximo) * 100)) : 0;
+  const inner = s.active?.img ? spr(s.active) : `<b>${esc(initialOf(a))}</b>`;
+  const hunt = s.wild?.img && a.status !== 'paused'
+    ? `<span class="hunt ${s.wild.shiny ? 'shiny' : ''}" title="Caçando: ${esc(monLabel(s.wild) ?? '')}${s.wild.shiny ? ' (shiny!)' : ''}">${spr(s.wild)}</span>`
+    : '';
+  return `<span class="ring ${size}" style="--c:${colorOf(a)};--p:${pct}"><span class="face">${inner}</span>${hunt}<i class="sdot ${esc(a.status)}"></i></span>`;
+}
+
+// Ativo x selvagem em tamanho grande, e a equipe embaixo (painel da conta).
+function monStage(a) {
+  const s = a.stats;
+  if (!state.settings.sprites || (!s.active?.img && !s.wild?.img)) return '';
+  const side = (m, label, cls = '') =>
+    `<div class="mon ${cls} ${m?.shiny ? 'shiny' : ''}">${m?.img ? spr(m, 'big') : `<div class="big none">?</div>`}
+      <div class="k">${esc(label)}</div><b>${esc(monLabel(m) ?? '—')}${m?.shiny ? ' ✦' : ''}</b></div>`;
+  const team = (s.team ?? []).filter((m) => m.img);
+  return `<div class="card monstage" style="--c:${colorOf(a)}">
+    ${side(s.active, W.active ?? `${W.unit} ativo`)}<div class="vs">VS</div>${side(s.wild, W.enemy, 'wild')}
+    ${team.length ? `<div class="team">${team.map((m) => `<span class="tm ${m.active ? 'on' : ''} ${m.shiny ? 'shiny' : ''}" title="${esc(monLabel(m) ?? '')}">${spr(m)}</span>`).join('')}</div>` : ''}</div>`;
+}
+
+// Mini-Pokédex da sessão: quem foi capturado (o mais capturado primeiro).
+function miniDex(s) {
+  const list = (s.caught ?? []).filter((c) => c.img);
+  if (!list.length) return '';
+  return `<div class="section"><div class="section-head">${ic('star')}<div class="grow"><h2>Capturas da sessão</h2><p>${fmt(list.length)} espécies</p></div></div>
+    <div class="dex">${list.slice(0, 60).map((c) => `<span class="dx ${c.shiny ? 'shiny' : ''}" title="${esc(monName(c.name))} × ${fmt(c.n)}">${spr(c)}<i>${fmt(c.n)}</i></span>`).join('')}</div></div>`;
+}
+
 const STATUS_SHORT = { online: 'online', loading: 'abrindo…', connecting: 'conectando…', reconnecting: 'reconectando…', stopped: 'parada', idle: 'desligada', paused: 'em pausa' };
 
 const RARE_LABEL = {
@@ -103,7 +144,7 @@ const rareChips = (pairs) => pairs.map(([label, qty]) => `<span class="chip sm r
 function rareTiles(s) {
   const list = s.rare.filter((r) => r.qty > 0 || r.where === s.placeType);
   if (!list.length) return empty('gem', 'Nenhum drop raro nesta sessão. Em Outland caem boss token, fragmentos e osso.', '', 'inline');
-  return `<div class="tiles rare-grid">${list.map((r) => tile(r.label, fmt(r.qty), '', r.qty > 0 ? 'rare' : 'zero')).join('')}</div>`;
+  return `<div class="tiles rare-grid">${list.map((r) => tile(withIcon(r, esc(r.label)), fmt(r.qty), '', r.qty > 0 ? 'rare' : 'zero')).join('')}</div>`;
 }
 
 function frozenBox(a) {
@@ -163,7 +204,9 @@ function renderSidebar() {
       const gold = a.stats.session.perHour.gold;
       const tags = `${a.frozen ? `<span class="tag frz" title="Tela congelada">${ic('snow', 'i-sm')}</span>` : ''}${
         poke ? `<span class="tag ${a.mode === 'light' ? 'leve' : 'nav'}">${a.mode === 'light' ? 'Leve' : 'Jogo'}</span>` : `<span class="tag site">${esc(a.game.label)}</span>`}`;
-      return `<button class="slot ${active ? 'active' : ''}" role="listitem" style="--c:${colorOf(a)}" data-sel="${esc(a.id)}" data-page="${farm ? 'panel' : 'game'}" title="${esc(a.name)} — ${esc(STATUS[a.status])}">
+      const tip = [a.name, STATUS[a.status], monLabel(a.stats.active), a.stats.wild ? `caçando ${monLabel(a.stats.wild)}` : null].filter(Boolean).join(' — ');
+      return `<button class="slot ${active ? 'active' : ''}" role="listitem" style="--c:${colorOf(a)}" data-sel="${esc(a.id)}" data-page="${farm ? 'panel' : 'game'}" title="${esc(tip)}">
+        ${farm ? ring(a) : `<span class="ring" style="--c:${colorOf(a)};--p:0"><span class="face"><b>${esc(initialOf(a))}</b></span><i class="sdot ${esc(a.status)}"></i></span>`}
         <div class="top"><b>${esc(a.name)}</b>${tags}</div>
         <small>${esc(meta)}</small>
         ${farm ? `<div class="hpbar" title="gold por hora comparado às outras contas"><i style="width:${Math.round((gold / maxGold) * 100)}%"></i></div>` : ''}
@@ -183,7 +226,14 @@ function renderSidebar() {
   const fb = $('#freezeAllBtn');
   fb.hidden = !browsers.length;
   fb.dataset.freezeall = allFrozen ? '0' : '1';
-  fb.innerHTML = `${ic(allFrozen ? 'sun' : 'snow', 'i-sm')}${allFrozen ? 'Descongelar' : 'Congelar'}`;
+  fb.innerHTML = `${ic(allFrozen ? 'sun' : 'snow', 'i-sm')}<span class="lbl">${allFrozen ? 'Descongelar' : 'Congelar'}</span>`;
+  fb.title = allFrozen ? 'Descongelar a tela de todas as contas' : 'Congela a tela de todas as contas (o farm continua)';
+  const mini = !!state.settings.sidebarMini;
+  $('#app').classList.toggle('mini', mini);
+  const mb2 = $('#miniBtn');
+  mb2.innerHTML = ic(mini ? 'chevron-right' : 'chevron-left', 'i-sm');
+  mb2.title = mini ? 'Abrir a barra lateral (Ctrl+B)' : 'Recolher a barra lateral (Ctrl+B)';
+  mb2.setAttribute('aria-expanded', String(!mini));
   const pokeIds = new Set(state.accounts.filter(isPoke).map((a) => a.id));
   const pending = state.goals.tasks
     .filter((t) => t.list === 'day')
@@ -270,7 +320,7 @@ function topbar(sel, acc) {
 
 // ---------- painel de uma conta ----------
 function hero(a, sub, extra = '') {
-  return `<div class="card hero" style="--c:${colorOf(a)}"><div class="avatar">${esc(initialOf(a))}</div>
+  return `<div class="card hero" style="--c:${colorOf(a)}">${hasFarm(a) ? ring(a, 'xl') : `<div class="avatar">${esc(initialOf(a))}</div>`}
     <div><h2>${esc(a.name)}${a.stats.profile.nick && hasFarm(a) ? ` <span>· ${esc(a.stats.profile.nick)}</span>` : ''}</h2>
     <div class="sub">${sub}</div>${extra}</div></div>`;
 }
@@ -351,6 +401,7 @@ function renderUltimatePanel(a) {
     ${kpi('chart', `XP ${low(W.unit)} por hora`, short(se.perHour.xpPokemon), `${short(se.xpPokemon)} na sessão`)}
     ${kpi('star', W.shinies, `${fmt(se.shinySeen)} / ${fmt(se.shinyCaught)}`, 'vistos / capturados', se.shinySeen ? 'rare' : '')}
   </div>
+  ${monStage(a)}
 
   <div class="section"><div class="section-head">${ic('emblem')}<div class="grow"><h2>Conta</h2><p>${esc(placeOf(a))}</p></div></div>
     <div class="tiles">
@@ -390,10 +441,11 @@ function renderUltimatePanel(a) {
 
   <div class="cols">
     <div class="section"><div class="section-head">${ic('gem')}<div class="grow"><h2>Drops</h2><p>${raros ? `${fmt(raros)} raros` : 'O que caiu nas batalhas'}</p></div></div>
-      ${table([...s.rare.map((r) => ({ name: r.label, qty: r.qty, rare: true })), ...s.drops], [{ h: 'Item', f: (r) => `${esc(r.name)}${r.rare ? ' <span class="chip sm ok">raro</span>' : ''}` }, { h: 'Qtd', cls: 'n', f: (r) => fmt(r.qty) }], 'Nenhum drop ainda.')}</div>
+      ${table([...s.rare.map((r) => ({ name: r.label, qty: r.qty, rare: true, img: r.img })), ...s.drops], [{ h: 'Item', f: (r) => `${withIcon(r, esc(r.name))}${r.rare ? ' <span class="chip sm ok">raro</span>' : ''}` }, { h: 'Qtd', cls: 'n', f: (r) => fmt(r.qty) }], 'Nenhum drop ainda.')}</div>
     <div class="section"><div class="section-head">${ic('bell')}<div class="grow"><h2>Últimos avisos</h2></div></div>
       ${a.events.length ? eventList(a.events, false) : empty('bell', 'Nada por enquanto.', '', 'inline')}</div>
   </div>
+  ${miniDex(s)}
 
   ${accountSettings(a)}</div>`;
 }
@@ -431,6 +483,7 @@ function renderPanel(a) {
     ${kpi('chart', `XP ${low(W.player)} por hora`, short(se.perHour.xpTrainer), `${short(se.xpTrainer)} na sessão`)}
     ${kpi('gem', 'Drops raros', fmt(raros), s.placeType ? `em ${esc(WHERE[s.placeType] ?? s.placeType)}` : 'nesta sessão', raros ? 'rare' : '')}
   </div>
+  ${monStage(a)}
 
   <div class="section"><div class="section-head">${ic('emblem')}<div class="grow"><h2>Conta</h2><p>${esc(placeOf(a))}${info ? ` · ${esc(info)}` : ''}</p></div></div>
     <div class="tiles">
@@ -460,12 +513,13 @@ function renderPanel(a) {
 
   <div class="cols">
     <div class="section"><div class="section-head">${ic('bag')}<div class="grow"><h2>Outros drops</h2></div></div>
-      ${table(s.drops, [{ h: 'Item', f: (r) => esc(r.name) }, { h: 'Qtd', cls: 'n', f: (r) => fmt(r.qty) }], 'Nenhum drop ainda.')}</div>
+      ${table(s.drops, [{ h: 'Item', f: (r) => withIcon(r, esc(r.name)) }, { h: 'Qtd', cls: 'n', f: (r) => fmt(r.qty) }], 'Nenhum drop ainda.')}</div>
     <div class="section"><div class="section-head">${ic('bag')}<div class="grow"><h2>Mochila</h2><p>Bolas ${s.auto.balls ? 'auto' : '—'} · poções ${s.auto.potions ? 'auto' : '—'} · revives ${s.auto.revives ? 'auto' : '—'}</p></div></div>
-      ${table(s.bag, [{ h: 'Item', f: (r) => `${esc(r.name)}${r.auto ? ' <span class="chip sm ok">auto</span>' : ''}` }, { h: 'Qtd', cls: 'n', f: (r) => fmt(r.qty) }], 'Sem dados da mochila ainda.')}</div>
+      ${table(s.bag, [{ h: 'Item', f: (r) => `${withIcon(r, esc(r.name))}${r.auto ? ' <span class="chip sm ok">auto</span>' : ''}` }, { h: 'Qtd', cls: 'n', f: (r) => fmt(r.qty) }], 'Sem dados da mochila ainda.')}</div>
     <div class="section"><div class="section-head">${ic('bell')}<div class="grow"><h2>Últimos avisos</h2></div></div>
       ${a.events.length ? eventList(a.events, false) : empty('bell', 'Nada por enquanto.', '', 'inline')}</div>
   </div>
+  ${miniDex(s)}
 
   <div class="section"><div class="section-head">${ic('play')}<div class="grow"><h2>Automação</h2></div></div>
     <label class="opt"><div class="txt"><b>Resgatar o passe de batalha sozinho</b><span>${s.passeDone ? 'Já resgatado hoje. ' : ''}Todo dia depois das 00:00, quando o prêmio do passe fica pronto. Confere a cada minuto; o PC e o IdleHub precisam estar ligados.</span></div>
@@ -483,7 +537,7 @@ function renderPanel(a) {
 function eventList(list, withAccount) {
   return `<ul class="events">${list
     .map(
-      (e) => `<li class="${EVENT_CLASS[e.kind] ?? ''}"><span class="t">${time(e.at)}</span>${ic(EVENT_ICON[e.kind] ?? 'info', 'i-sm')}
+      (e) => `<li class="${EVENT_CLASS[e.kind] ?? ''}"><span class="t">${time(e.at)}</span>${e.img ? `<span class="evimg ${/^shiny|faint/.test(e.kind) ? 'mon' : ''}">${spr(e)}</span>` : ic(EVENT_ICON[e.kind] ?? 'info', 'i-sm')}
       ${withAccount ? `<span class="chip sm">${esc(e.account)}</span>` : ''}<span class="body"><b>${esc(cleanTitle(e.title))}</b> ${esc(e.body)}</span></li>`,
     )
     .join('')}</ul>`;
@@ -513,7 +567,7 @@ function renderGrid() {
       const browser = a.mode === 'browser';
       const farm = hasFarm(a);
       const meta = poke ? (s.profile.level != null ? `nv ${fmt(s.profile.level)}` : '') : isUlt(a) ? monLabel(s.active) ?? a.game.label : a.game.label;
-      const head = `<div class="cell-head">${dot(a.status)}<span class="name" title="${esc(a.name)}">${esc(a.name)}</span><span class="meta">${esc(meta)}</span>
+      const head = `<div class="cell-head">${dot(a.status)}${spr(s.active, 'ic')}<span class="name" title="${esc(a.name)}">${esc(a.name)}</span><span class="meta" title="${esc(monLabel(s.active) ?? '')}">${esc(meta)}</span>
         ${farm && a.status === 'online' && se.perHour.gold ? `<span class="pill">${short(se.perHour.gold)}/h</span>` : ''}
         ${a.status === 'paused' ? '' : iconBtn('pause', 'Pausar (desconectar)', `data-pause="${esc(a.id)}"`, 'sm')}
         ${browser && a.status !== 'paused' ? iconBtn(a.frozen ? 'sun' : 'snow', a.frozen ? 'Descongelar' : 'Congelar tela', `data-freeze="${esc(a.id)}" data-v="${a.frozen ? 0 : 1}"`, 'sm') : ''}
@@ -741,6 +795,7 @@ function renderSettings() {
     ${opt('data-setting="closeToTray"', 'Continuar rodando ao fechar', `O X só esconde a janela; o IdleHub fica no ícone ${pf.trayWhere}. Para sair de vez: ícone → Sair.`, st.closeToTray)}
     ${opt('data-setting="openAtLogin"', `Iniciar com o ${pf.systemName}`, 'Abre sozinho quando você liga o computador.', st.openAtLogin)}
     ${opt('data-setting="startHidden"', 'Abrir escondido', 'Ao iniciar com o sistema, já começa na bandeja.', st.startHidden)}
+    ${opt('data-setting="sprites"', 'Mostrar as imagens dos Pokémon', 'Pokémon ativo, o que está caçando, itens e capturas com imagem (ícones do PokéSprite). Cada imagem é baixada uma vez e fica guardada.', st.sprites)}
     ${opt('data-setting="startPaused"', 'Abrir com as contas em pausa', 'Ao abrir, nenhuma conta conecta sozinha: clique em Conectar nas que quer usar aqui. Use quando as mesmas contas também rodam em outro computador (o jogo derruba uma delas).', st.startPaused)}
     ${opt('data-setting="preventSleep"', 'Não deixar o computador dormir', 'Enquanto houver conta online, o sistema não suspende (a tela ainda pode apagar).', st.preventSleep)}
   </div>
@@ -1016,6 +1071,7 @@ document.addEventListener('click', async (e) => {
     if (d.nav) await api.call('select', null, d.nav);
     else if (d.layout) await api.call('layout', d.layout);
     else if (t.id === 'reportBtn') await api.call('report');
+    else if (t.id === 'miniBtn') await api.call('settings', { sidebarMini: !state.settings.sidebarMini });
     else if (t.id === 'themeBtn') await api.call('settings', { theme: state.theme === 'dark' ? 'light' : 'dark' });
     else if (t.id === 'add' || d.act === 'add') {
       const got = await gameDialog({ title: 'Nova conta', name: `Conta ${state.accounts.length + 1}` });
@@ -1093,6 +1149,12 @@ document.addEventListener('click', async (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  // Ctrl+B: recolhe / abre a barra lateral
+  if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && state) {
+    e.preventDefault();
+    api.call('settings', { sidebarMini: !state.settings.sidebarMini });
+    return;
+  }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-card]')) {
     e.preventDefault();
     e.target.click();

@@ -28,6 +28,7 @@ function emptySession(now = Date.now()) {
     eggs: 0,
     batches: 0,
     drops: {},
+    caught: {}, // nome → { n, shiny } (mini-Pokédex da sessão)
   };
 }
 
@@ -132,7 +133,19 @@ class UltimateStats {
       if (r.outcome && r.outcome !== 'win') s.faints += 1;
       const foe = r.foe && typeof r.foe === 'object' ? r.foe : null;
       if (foe) {
-        this.wild = { name: str(foe.name) ?? str(foe.species), level: num(foe.level), shiny: !!foe.shiny, hp: num(foe.hp), maxHp: num(foe.maxHp) };
+        this.wild = { name: str(foe.name) ?? str(foe.species), species: str(foe.species), level: num(foe.level), shiny: !!foe.shiny, hp: num(foe.hp), maxHp: num(foe.maxHp) };
+        if (r.captured) {
+          const key = str(foe.species) ?? this.wild.name;
+          if (key) {
+            s.caught ??= {};
+            const c = s.caught[key] ?? (Object.keys(s.caught).length < 300 ? { n: 0, shiny: 0 } : null);
+            if (c) {
+              c.n += 1;
+              if (foe.shiny) c.shiny += 1;
+              s.caught[key] = c;
+            }
+          }
+        }
         if (foe.shiny) this.shinySeen(foe);
         if (foe.shiny && r.captured) {
           s.shinyCaught += 1;
@@ -142,7 +155,7 @@ class UltimateStats {
       const tl = num(r.manual_capture?.capture_progress?.trainer_level);
       if (tl !== null) this.profile.level = tl;
       const xb = Array.isArray(r.xp_breakdown) ? r.xp_breakdown[0] : null;
-      if (xb) this.active = { id: str(xb.monId, 80), name: str(xb.name) ?? str(xb.species), level: this.levelOf(xb.monId) };
+      if (xb) this.active = { id: str(xb.monId, 80), name: str(xb.name) ?? str(xb.species), species: str(xb.species), level: this.levelOf(xb.monId) };
       const map = mapName(feed.source?.mapId);
       if (map) this.place = map;
       if (r.auto_sale && typeof r.auto_sale === 'object') {
@@ -165,7 +178,13 @@ class UltimateStats {
     this.team = list
       .slice(0, 6)
       .filter((m) => m && typeof m === 'object')
-      .map((m) => ({ id: str(m.id ?? m.uid ?? m.monId, 80), level: num(m.level) }));
+      .map((m) => ({
+        id: str(m.id ?? m.uid ?? m.monId, 80),
+        level: num(m.level),
+        name: str(m.nickname ?? m.name) ?? str(m.species),
+        species: str(m.species ?? m.species_id ?? m.speciesName),
+        shiny: m.shiny === true || m.is_shiny === true,
+      }));
   }
 
   levelOf(monId) {
@@ -207,6 +226,10 @@ class UltimateStats {
       place: this.place,
       active: this.active ? { ...this.active } : null,
       wild: this.wild ? { ...this.wild } : null,
+      team: (this.team ?? []).filter((m) => m.name || m.species).map((m) => ({ ...m, active: m.id === this.active?.id })),
+      caught: Object.entries(s.caught ?? {})
+        .map(([name, c]) => ({ name, n: c.n, shiny: c.shiny > 0 }))
+        .sort((a, b) => b.n - a.n),
       auto: { balls: true, potions: false, revives: false },
       session: {
         start: s.start,

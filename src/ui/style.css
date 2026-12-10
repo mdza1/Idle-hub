@@ -287,3 +287,69 @@ dialog .banner { margin: 6px 0 12px; }
   :root { --sidebar-w: 220px; }
   .cols.two-one { grid-template-columns: 1fr; }
 }
+
+/* ---------- barra lateral recolhível + anel de nível com o Pokémon (imagens do PokéSprite) ---------- */
+.spr { image-rendering: pixelated; flex: none; }
+.spr.gone { display: none; }
+.spr.ic { height: 28px; width: auto; margin: -6px 0 -6px -4px; vertical-align: middle; }
+.with-ic { display: inline-flex; align-items: center; gap: 2px; }
+#sidebar h3 { align-items: center; gap: 8px; }
+#team-count { margin-left: auto; }
+.minibtn { width: 26px; height: 26px; border-radius: 50%; display: grid; place-content: center; color: var(--ink); background: var(--card); border: 2px solid var(--line); box-shadow: var(--sh-1); flex: none; }
+.minibtn:hover { transform: translate(-1px, -1px); box-shadow: var(--sh-2); }
+
+.ring {
+  --s: 46px; position: relative; width: var(--s); height: var(--s); border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 24%, var(--card-2)) 0);
+  box-shadow: 0 0 0 2px var(--line);
+}
+.ring .face { position: relative; width: calc(var(--s) - 10px); height: calc(var(--s) - 10px); border-radius: 50%; background: var(--card); border: 2px solid var(--line); overflow: hidden; display: grid; place-items: center; }
+.ring .face b { font-weight: 900; font-size: calc(var(--s) * .34); }
+.ring .face .spr { position: absolute; left: 50%; top: 50%; width: 150%; height: auto; transform: translate(-50%, -58%); }
+.ring .hunt { position: absolute; right: -7px; bottom: -7px; width: calc(var(--s) * .5); height: calc(var(--s) * .5); border-radius: 50%; background: #ffd34d; border: 2px solid var(--line); overflow: hidden; }
+.ring .hunt .spr { position: absolute; left: 50%; top: 50%; width: 170%; transform: translate(-50%, -58%); }
+.ring .hunt.shiny { background: #ff7ad9; box-shadow: 0 0 0 2px #ff7ad9, 0 0 10px #ff7ad9; animation: shinyPulse 1.4s ease-in-out infinite; }
+@keyframes shinyPulse { 50% { box-shadow: 0 0 0 2px #ff7ad9, 0 0 2px #ff7ad9; } }
+.ring .sdot { position: absolute; left: -1px; top: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); background: var(--muted); }
+.ring .sdot.online { background: var(--ok); } .ring .sdot.stopped { background: var(--bad); }
+.ring .sdot.loading, .ring .sdot.connecting, .ring .sdot.reconnecting { background: var(--warn); }
+.ring.xl { --s: 84px; }
+.ring.xl .sdot { width: 16px; height: 16px; left: 2px; top: 2px; }
+
+.slot { padding-left: 76px; min-height: 72px; }
+.slot > .ring { position: absolute; left: 19px; top: 50%; margin-top: calc(var(--s) / -2); }
+
+/* recolhida: só os anéis (Ctrl+B ou a setinha). A largura muda na hora e as abas do jogo se ajustam sozinhas. */
+#app.mini { --sidebar-w: 84px; }
+#app.mini #sidebar { padding: 12px 8px; align-items: center; }
+#app.mini #sidebar h3 { margin: 0; justify-content: center; }
+#app.mini #team-title, #app.mini #team-count, #app.mini .lbl { display: none; }
+#app.mini #accounts { align-items: center; padding: 4px 8px 8px; margin: -4px -8px -8px; }
+#app.mini .slot { width: 64px; min-height: 0; height: 64px; padding: 0; display: grid; place-items: center; border-radius: 18px; }
+#app.mini .slot::before { display: none; }
+#app.mini .slot > :not(.ring) { display: none; }
+#app.mini .slot > .ring { position: relative; left: 0; top: 0; margin: 0; }
+#app.mini .add { width: 64px; padding: 6px; font-size: 20px; line-height: 1; }
+#app.mini .side-foot { flex-direction: column; width: 64px; }
+#app.mini .side-foot .btn { padding: 6px; }
+
+/* painel da conta: ativo x selvagem grandes + equipe */
+.monstage { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px 16px; padding: 12px 20px; }
+.monstage .mon { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.monstage .big { width: 136px; height: 112px; }
+.monstage .big.none { display: grid; place-items: center; font-size: 40px; font-weight: 900; color: var(--muted); }
+.monstage .mon.shiny .big { filter: drop-shadow(0 0 8px #ff7ad9); }
+.monstage .mon.wild .big { transform: scaleX(-1); }
+.monstage .k { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+.monstage .vs { font-weight: 900; font-size: 22px; color: var(--c); }
+.monstage .team { grid-column: 1 / -1; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; border-top: 2px dashed var(--line); padding-top: 10px; margin-top: 4px; }
+.tm, .dx { position: relative; width: 56px; height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--card-2); overflow: hidden; flex: none; }
+.tm .spr, .dx .spr { position: absolute; left: 50%; top: 50%; width: 68px; transform: translate(-50%, -54%); }
+.tm.on { box-shadow: 0 0 0 3px var(--c); }
+.tm.shiny, .dx.shiny { background: color-mix(in srgb, #ff7ad9 28%, var(--card-2)); }
+.dex { display: flex; flex-wrap: wrap; gap: 8px; }
+.dx i { position: absolute; right: 4px; bottom: 1px; font-style: normal; font-size: 11px; font-weight: 800; }
+.evimg { position: relative; width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--line); background: var(--card-2); overflow: hidden; flex: none; }
+.evimg .spr { position: absolute; left: 50%; top: 50%; width: 24px; transform: translate(-50%, -50%); }
+.evimg.mon .spr { width: 50px; transform: translate(-50%, -56%); }
+.events .shiny .evimg { background: color-mix(in srgb, #ff7ad9 28%, var(--card-2)); }

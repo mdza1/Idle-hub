@@ -45,6 +45,7 @@ function emptySession(now = Date.now()) {
     potions: {},
     revives: {},
     tokens: {},
+    caught: {}, // nome → { n, shiny } (mini-Pokédex da sessão)
   };
 }
 
@@ -242,7 +243,7 @@ class AccountStats {
 
   toWild(w) {
     if (!w || typeof w !== 'object') return null;
-    return { slot: num(w.slot), name: str(w.nome) ?? '?', level: num(w.level), hp: num(w.hp), maxHp: num(w.maxHp) };
+    return { slot: num(w.slot), name: str(w.nome) ?? '?', level: num(w.level), hp: num(w.hp), maxHp: num(w.maxHp), shiny: w.shiny === true };
   }
 
   patchPokemon(pk) {
@@ -290,15 +291,29 @@ class AccountStats {
           break;
         case 'bola':
           addTo(s.balls, ev.ballId);
-          if (ev.shiny) this.shinySeen();
+          if (ev.shiny) {
+            if (this.wild) this.wild.shiny = true;
+            this.shinySeen();
+          }
           break;
-        case 'capturado':
+        case 'capturado': {
           s.captures += 1;
+          const name = str(ev.pokemon?.nome) ?? this.wild?.name;
+          if (name && name !== '?') {
+            s.caught ??= {};
+            const c = s.caught[name] ?? (Object.keys(s.caught).length < 300 ? { n: 0, shiny: 0 } : null);
+            if (c) {
+              c.n += 1;
+              if (ev.pokemon?.shiny) c.shiny += 1;
+              s.caught[name] = c;
+            }
+          }
           if (ev.pokemon && ev.pokemon.shiny) {
             s.shinyCaught += 1;
             this.emit({ kind: 'shiny-caught', name: str(ev.pokemon.nome) });
           }
           break;
+        }
         case 'cura':
           addTo(s.potions, ev.itemId);
           break;
@@ -471,6 +486,11 @@ class AccountStats {
       place: this.placeText(now),
       active: active ? { ...active } : null,
       wild: this.wild && !this.place.inCenter ? { ...this.wild } : null,
+      // equipe do jogo (até 6), na ordem em que o jogo manda; "active" marca quem está lutando
+      team: [...this.pokemons].slice(0, 6).map(([pid, p]) => ({ ...p, active: pid === this.activeId })),
+      caught: Object.entries(s.caught ?? {})
+        .map(([name, c]) => ({ name, n: c.n, shiny: c.shiny > 0 }))
+        .sort((a, b) => b.n - a.n),
       auto: {
         balls: this.auto.ballsUntilCatch || this.auto.ballsNonStop,
         potions: this.auto.potions,

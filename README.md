@@ -16,6 +16,7 @@ Funciona no **Windows** e no **Linux**. Vem pronto para o **pokeidle.io** e o **
 - [Skins](#skins)
 - [Pausa](#pausa)
 - [Tecnologias](#tecnologias)
+- [Imagens dos Pokémon](#imagens-dos-pokémon)
 - [Privacidade e segurança](#privacidade-e-segurança)
 - [Linux](#linux)
 - [Para desenvolvedores](#para-desenvolvedores)
@@ -37,6 +38,8 @@ Funciona no **Windows** e no **Linux**. Vem pronto para o **pokeidle.io** e o **
 | **Atividade:** todos os avisos, com filtros. | **Ajustes:** aparência, avisos, aplicativo e contas. |
 | ![Tema escuro](design/skins/neon/14-grade-escuro.png) | ![Relatório flutuante](design/skins/neon/10-relatorio-flutuante.png) |
 | **Tema escuro.** | **Relatório flutuante:** sempre por cima das outras janelas. |
+| ![Barra recolhida](design/skins/neon/16-barra-recolhida.png) | |
+| **Barra lateral recolhida (Ctrl+B):** só o anel de cada conta, e as telas dos jogos ganham o espaço. | |
 
 As contas e os números das imagens são de exemplo (modo `--demo`).
 
@@ -55,6 +58,9 @@ As contas e os números das imagens são de exemplo (modo `--demo`).
 - **Bandeja:** fechar no X não desliga as contas. Para sair de vez: ícone da bandeja → **Sair**.
 - **Levar as contas para outro computador:** em Ajustes, **Levar contas** salva um arquivo com as contas, os ajustes e o login delas; no outro PC, **Trazer contas** abre esse arquivo e tudo entra sem fazer login de novo (funciona entre Windows e Linux). O arquivo vale como a senha das contas: leve por pendrive e apague depois.
 - **Skins:** 7 visuais com textos e ícones próprios, tema claro e escuro, e iniciar junto com o sistema.
+- **Imagens dos Pokémon:** em cada conta, um anel com o progresso do nível, o Pokémon ativo no meio e o que está caçando num selo (rosa se for shiny). No painel, o ativo e o selvagem em tamanho grande, a equipe e as capturas da sessão; ícones nos drops, na mochila e nos avisos. Veja [Imagens dos Pokémon](#imagens-dos-pokémon).
+- **Barra lateral recolhível:** a setinha no topo da barra (ou **Ctrl+B**) deixa só os anéis das contas, e as telas dos jogos se ajustam na hora.
+- **Shiny na bandeja:** quando aparece um shiny, o aviso do sistema vem com a foto do Pokémon e o ícone da bandeja ganha uma estrelinha que pisca até você abrir o IdleHub.
 
 ## Como usar
 
@@ -100,7 +106,17 @@ Em **Ajustes → Aparência → Skin** você escolhe o visual. A troca é na hor
 
 ![Ícones da bandeja](design/skins/icones-bandeja.png)
 
-Cada pasta em [`design/skins/`](design/skins) tem as 15 telas daquela skin. Para criar uma skin nova, veja [`design/04-skins.md`](design/04-skins.md).
+Cada pasta em [`design/skins/`](design/skins) tem as telas daquela skin. Para criar uma skin nova, veja [`design/04-skins.md`](design/04-skins.md).
+
+## Imagens dos Pokémon
+
+As imagens são os ícones do projeto [PokéSprite](https://github.com/msikma/pokesprite). **Elas não vêm no IdleHub:** os Pokémon e os itens são © Nintendo, Creatures e GAME FREAK, e só o código deste projeto é MIT.
+
+- O IdleHub baixa cada imagem na primeira vez que ela aparece (do jsDelivr, a CDN que serve o GitHub do PokéSprite) e guarda na pasta de dados (`sprites/`). Depois disso, funciona sem internet.
+- O único dado enviado é o nome do arquivo da imagem (por exemplo `pokemon-gen8/shiny/gengar.png`). Nada da sua conta.
+- Não quer baixar nada? Desligue em **Ajustes → Aplicativo → Mostrar as imagens dos Pokémon**.
+- Quer tudo local desde o começo? Clone o PokéSprite e rode `node scripts/get-sprites.js <pasta do pokesprite>`: as imagens vão para `sprites/` no projeto (essa pasta não vai para o GitHub).
+- A lista nome → imagem (`src/sprite-names.json`, com os nomes em inglês, japonês e chinês) é gerada por `node scripts/make-sprite-names.js <pasta do pokesprite>`.
 
 ## Pausa
 
@@ -121,13 +137,14 @@ Cada pasta em [`design/skins/`](design/skins) tem as 15 telas daquela skin. Para
 | Protocolo de depuração do Chromium | Ler as mensagens que o jogo já recebe na aba, para o painel de farm |
 | [ws](https://github.com/websockets/ws) | WebSocket do modo leve (a única dependência de produção) |
 | Bitmaps desenhados no código (`tray.js`) | Ícones da bandeja e do app de cada skin, sem arquivos de imagem |
+| [PokéSprite](https://github.com/msikma/pokesprite) pelo [jsDelivr](https://www.jsdelivr.com) | Imagens dos Pokémon e itens, baixadas na hora e guardadas em cache (protocolo `sprite://`) |
 | [electron-builder](https://www.electron.build) | Opcional: gerar um instalador para Windows |
 
 Sem servidor, sem banco de dados, sem conta para criar: tudo é salvo em arquivos JSON na pasta de dados do usuário.
 
 ## Privacidade e segurança
 
-- **Tudo fica no seu computador.** O IdleHub não tem servidor, não manda estatísticas e não fala com nada além dos sites dos jogos que você abrir.
+- **Tudo fica no seu computador.** O IdleHub não tem servidor, não manda estatísticas e não fala com nada além dos sites dos jogos que você abrir e, para as imagens dos Pokémon, o jsDelivr (dá para desligar; veja [Imagens dos Pokémon](#imagens-dos-pokémon)).
 - **Onde ficam os dados:** `%APPDATA%\IdleHub` (Windows) ou `~/.config/IdleHub` (Linux). Ali estão as contas, os ajustes, o histórico e o **login de cada conta** (no perfil de navegador dela). **Nunca compartilhe essa pasta**: com ela, outra pessoa entra nas suas contas.
 - **Leitura do jogo:** o painel lê as mensagens que o jogo já recebe na aba (pelo protocolo de depuração do Chromium). As rotas de login (`/api/auth/`) nunca são lidas.
 - **Gravador:** não grava senhas, texto digitado, cabeçalhos nem tokens. Nas respostas do servidor, campos como token, sessão, e-mail e telefone viram `[oculto]`. Mesmo assim, as gravações (`gravacoes/`) têm fotos da tela do jogo: revise antes de mandar para alguém.
@@ -155,7 +172,7 @@ Diferenças no Linux:
 npm install          # baixa o Electron (se falhar: node scripts/get-electron.js)
 npm start            # abre o IdleHub
 npm run smoke        # teste rápido: abre com dados de teste numa pasta temporária, confere as telas e fecha
-npx electron . --demo fotos                # tira as 15 fotos da interface com contas de exemplo
+npx electron . --demo fotos                # tira as 16 fotos da interface com contas de exemplo
 npx electron . --demo fotos --skin taverna # o mesmo, com outra skin
 npm run dist         # opcional: instalador para Windows em dist/
 ```
@@ -176,10 +193,11 @@ O instalador não é assinado: o Windows pode mostrar "O Windows protegeu o comp
 | `src/ultimate-auto.js`, `src/recorder.js` | Automação do Ultimate PokeIdle e gravador de ações |
 | `src/restock.js` | Reposição automática de Ultra Ball e Poção no pokeidle.io |
 | `src/perf.js`, `src/history.js`, `src/objectives.js` | Desempenho, histórico e objetivos |
-| `src/tray.js`, `src/platform.js`, `src/store.js` | Ícone da bandeja (emblema de cada skin), diferenças Windows/Linux e gravação dos arquivos |
+| `src/tray.js`, `src/platform.js`, `src/store.js` | Ícone da bandeja (emblema de cada skin e estrela de shiny), diferenças Windows/Linux e gravação dos arquivos |
+| `src/sprites.js`, `src/sprite-names.json` | Imagens dos Pokémon: nome → arquivo, download com cache e o protocolo `sprite://` |
 | `src/devtools.js` | Modos de teste `--smoke` e `--demo` |
 | `design/` | Crítica, design system, especificação da interface e skins (`design/skins/` tem fotos de cada uma) |
-| `scripts/` | Ícone, exe com a marca do IdleHub, download do Electron e instalação no Linux |
+| `scripts/` | Ícone, exe com a marca do IdleHub, download do Electron, instalação no Linux e as imagens dos Pokémon (opcional) |
 | `build/` | Ícone do app e do instalador |
 
 ## Planos
