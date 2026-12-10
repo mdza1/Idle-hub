@@ -795,7 +795,7 @@ function renderSettings() {
     ${opt('data-setting="closeToTray"', 'Continuar rodando ao fechar', `O X só esconde a janela; o IdleHub fica no ícone ${pf.trayWhere}. Para sair de vez: ícone → Sair.`, st.closeToTray)}
     ${opt('data-setting="openAtLogin"', `Iniciar com o ${pf.systemName}`, 'Abre sozinho quando você liga o computador.', st.openAtLogin)}
     ${opt('data-setting="startHidden"', 'Abrir escondido', 'Ao iniciar com o sistema, já começa na bandeja.', st.startHidden)}
-    ${opt('data-setting="sprites"', 'Mostrar as imagens dos Pokémon', 'Pokémon ativo, o que está caçando, itens e capturas com imagem (ícones do PokéSprite). Cada imagem é baixada uma vez e fica guardada.', st.sprites)}
+    ${opt('data-setting="sprites"', 'Mostrar as imagens dos Pokémon', 'Pokémon ativo, o que está caçando, itens e capturas com imagem. Ícones do PokéSprite (msikma e colaboradores, github.com/msikma/pokesprite); Pokémon © Nintendo, Creatures e GAME FREAK. Cada imagem é baixada uma vez e fica guardada.', st.sprites)}
     ${opt('data-setting="startPaused"', 'Abrir com as contas em pausa', 'Ao abrir, nenhuma conta conecta sozinha: clique em Conectar nas que quer usar aqui. Use quando as mesmas contas também rodam em outro computador (o jogo derruba uma delas).', st.startPaused)}
     ${opt('data-setting="preventSleep"', 'Não deixar o computador dormir', 'Enquanto houver conta online, o sistema não suspende (a tela ainda pode apagar).', st.preventSleep)}
   </div>

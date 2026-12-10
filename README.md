@@ -18,6 +18,7 @@ Funciona no **Windows** e no **Linux**. Vem pronto para o **pokeidle.io** e o **
 - [Tecnologias](#tecnologias)
 - [Imagens dos Pokémon](#imagens-dos-pokémon)
 - [Privacidade e segurança](#privacidade-e-segurança)
+- [Créditos](#créditos)
 - [Linux](#linux)
 - [Para desenvolvedores](#para-desenvolvedores)
 - [Estrutura do projeto](#estrutura-do-projeto)
@@ -204,6 +205,12 @@ O instalador não é assinado: o Windows pode mostrar "O Windows protegeu o comp
 
 - **Jogo base por skin:** hoje as skins trocam o visual e as palavras, mas o painel de farm só lê pokeidle.io e Ultimate PokeIdle. O próximo passo é ler outros jogos idle.
 
+## Créditos
+
+- **Ícones dos Pokémon e dos itens:** [PokéSprite](https://github.com/msikma/pokesprite), de [Michiel Sikma (msikma)](https://github.com/msikma) e colaboradores. O código e os dados do PokéSprite são MIT.
+- **Os Pokémon, seus nomes e as imagens** são © Nintendo, Creatures Inc. e GAME FREAK inc. Pokémon é marca registrada da Nintendo. O IdleHub não é ligado nem aprovado por elas, e não distribui as imagens: só as baixa para quem usa.
+- **Entrega das imagens:** [jsDelivr](https://www.jsdelivr.com).
+
 ## Licença
 
-[MIT](LICENSE): pode usar, copiar, alterar, distribuir e até vender, desde que mantenha o aviso de licença.
+[MIT](LICENSE): pode usar, copiar, alterar, distribuir e até vender, desde que mantenha o aviso de licença. A licença vale para o código do IdleHub, não para as imagens dos Pokémon (veja [Créditos](#créditos)).
