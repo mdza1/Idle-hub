@@ -132,8 +132,10 @@ class UltimateAuto {
     this.lastHunt = 0;
     this.lastScreen = null;
     this.dumped = false;
+    this.huntClicked = false;
     this.onLoad = () => {
       this.armedUntil = Date.now() + ARM_MS * 2;
+      this.huntClicked = false;
     };
     wc.on('did-finish-load', this.onLoad);
     this.timer = setInterval(() => this.tick().catch(() => {}), EVERY_MS);
@@ -286,7 +288,10 @@ class UltimateAuto {
     const s = await this.wc.executeJavaScriptInIsolatedWorld(WORLD, [{ code: LOOK }]);
     if (!s) return;
     const now = Date.now();
-    if (s.screen === 'game' && this.lastScreen !== 'game') this.armedUntil = now + ARM_MS; // acabou de entrar
+    if (s.screen === 'game' && this.lastScreen !== 'game') {
+      this.armedUntil = now + ARM_MS; // acabou de entrar
+      this.huntClicked = false;
+    }
     const sig = `${s.screen}|${s.pill}|${s.on}`;
     if (sig !== this.lastSig && this.debugFile) {
       this.lastSig = sig;
@@ -321,8 +326,11 @@ class UltimateAuto {
       this.log('Cliquei em JOGAR AGORA.');
       return;
     }
-    if (s.screen === 'game' && s.pill && s.on === false && !this.huntingNow() && opts.hunt && now < this.armedUntil && now - this.lastHunt > HUNT_GAP_MS) {
+    // Só UM clique por entrada no jogo: o botão liga e desliga, e às vezes a tela demora a mostrar "ligado".
+    // Antes ele clicava de novo 48 s depois e podia desligar a caça (visto em outro PC em 10/12).
+    if (s.screen === 'game' && s.pill && s.on === false && !this.huntingNow() && opts.hunt && now < this.armedUntil && !this.huntClicked && now - this.lastHunt > HUNT_GAP_MS) {
       this.lastHunt = now;
+      this.huntClicked = true;
       await this.click(s.at);
       this.log('Liguei o AUTO HUNT.');
       return;

@@ -155,12 +155,14 @@ function hostOf(url) {
 }
 const isPokeidle = (acc) => hostOf(acc.url) === GAME_HOST || hostOf(acc.url).endsWith(`.${GAME_HOST}`);
 const ULTIMATE_HOST = 'ultimatepokeidle.com';
-// Automação do Ultimate por conta: entrar sozinho e ligar o Auto Hunt (padrão: ligados).
+// Automação do Ultimate por conta: entrar sozinho (JOGAR AGORA) e ligar o Auto Hunt (padrão: ligados).
+// Diária e Expedição foram tiradas a pedido do usuário (10/12): só esses dois cliques. Ficam sempre desligadas,
+// mesmo em contas que tinham ligado antes.
 const ultAutoOf = (acc) => ({
   enter: acc.ultAuto?.enter ?? true,
   hunt: acc.ultAuto?.hunt ?? true,
-  daily: acc.ultAuto?.daily ?? true,
-  expedition: acc.ultAuto?.expedition ?? true,
+  daily: false,
+  expedition: false,
 });
 const isUltimate = (acc) => hostOf(acc.url) === ULTIMATE_HOST;
 // Ultimate: quanto tempo sem lote de caça conta como "parado". Pedido do usuário: 40 s.
@@ -170,12 +172,16 @@ const isUltimate = (acc) => hostOf(acc.url) === ULTIMATE_HOST;
 // ou seja, um lote a cada ~3 min caçando normal. Por isso "parado" é o intervalo típico medido + 1 min
 // (mín. 40 s, máx. 8 min) e, enquanto não mediu 3 intervalos, 4 min (antes eram 7).
 const HUNT_STALL_MS = 40_000;
-const HUNT_UNKNOWN_MS = 4 * 60_000;
+// Visto em outro PC (10/12): depois de um lote de 36, o próximo às vezes passa de 200 s, e o limite
+// "intervalo típico + 1 min" (~203 s) recarregava o jogo a cada 6 min sem a caça ter parado (logo depois
+// do recarregamento chegavam 12 batalhas que o servidor já tinha feito). Agora: 2× o típico + 1 min, nunca menos de 4 min.
+const HUNT_UNKNOWN_MS = 5 * 60_000;
+const HUNT_MIN_MS = 4 * 60_000;
 function huntWindow(r) {
   const g = [...(r.batchGaps ?? [])].sort((a, b) => a - b);
   if (g.length < 3) return HUNT_UNKNOWN_MS;
   const typical = g[Math.floor(g.length / 2)];
-  return Math.min(8 * 60_000, Math.max(HUNT_STALL_MS, typical + 60_000));
+  return Math.min(10 * 60_000, Math.max(HUNT_STALL_MS, HUNT_MIN_MS, typical * 2 + 60_000));
 }
 const secs = (ms) => (ms < 120_000 ? `${Math.round(ms / 1000)} segundos` : `${Math.round(ms / 60_000)} minutos`);
 // pokeidle.io: resgatar o passe de batalha sozinho (padrão: ligado).
@@ -1676,7 +1682,7 @@ const handlers = {
   },
   ultAuto: (id, key, value) => {
     const acc = accountById(id);
-    if (!acc || !isUltimate(acc) || !['enter', 'hunt', 'daily', 'expedition'].includes(key)) return;
+    if (!acc || !isUltimate(acc) || !['enter', 'hunt'].includes(key)) return;
     acc.ultAuto = { ...ultAutoOf(acc), [key]: !!value };
     saveAccounts();
     pushState();

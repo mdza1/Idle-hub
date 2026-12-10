@@ -431,10 +431,7 @@ function renderUltimatePanel(a) {
       <input type="checkbox" class="toggle" data-ultauto="enter" data-acc="${esc(a.id)}" ${a.ultAuto?.enter ? 'checked' : ''} /></label>
     <label class="opt"><div class="txt"><b>Ligar o Auto Hunt ao entrar</b><span>Se a caça automática estiver desligada quando o jogo abrir, liga.</span></div>
       <input type="checkbox" class="toggle" data-ultauto="hunt" data-acc="${esc(a.id)}" ${a.ultAuto?.hunt ? 'checked' : ''} /></label>
-    <label class="opt"><div class="txt"><b>Coletar a Diária às 22:00</b><span>Uma vez por dia. O PC e o IdleHub precisam estar ligados nesse horário.</span></div>
-      <input type="checkbox" class="toggle" data-ultauto="daily" data-acc="${esc(a.id)}" ${a.ultAuto?.daily ? 'checked' : ''} /></label>
-    <label class="opt"><div class="txt"><b>Repetir a Expedição a cada 3 horas</b><span>Resgata e clica em REPETIR (custa o gold da expedição). Confere de novo 3h01 depois.</span></div>
-      <input type="checkbox" class="toggle" data-ultauto="expedition" data-acc="${esc(a.id)}" ${a.ultAuto?.expedition ? 'checked' : ''} /></label></div>
+    </div>
 
   <div class="section"><div class="section-head">${ic('play')}<div class="grow"><h2>Gravador de ações</h2>
     <p>Grava cada clique que você der no jogo (e o que o jogo pede ao servidor) para o IdleHub aprender as rotinas. Não grava senha nem o que você digita.</p></div>

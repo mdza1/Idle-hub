@@ -54,7 +54,7 @@ As contas e os números das imagens são de exemplo (modo `--demo`).
 - **Modo leve (pokeidle.io):** mantém a conta online pela conexão do jogo, sem navegador, usando bem menos memória.
 - **Pausa:** o botão ⏸ de cada conta desconecta só aquela conta, até você clicar em **Conectar**. Veja [Pausa](#pausa).
 - **Automação do pokeidle.io (opcional):** resgata o passe de batalha quando há prêmio e repõe estoque sozinho (Ultra Ball abaixo de 10 mil → compra 300 mil; Poção abaixo de 10 mil → compra 100 mil), conferindo o gold antes de cada compra. Cada uma tem um interruptor no painel da conta.
-- **Automação do Ultimate PokeIdle (opcional):** entrar de novo quando a página recarrega, ligar o Auto Hunt, coletar a Diária às 22:00 e repetir a Expedição a cada 3h01. Se a caça parar, recarrega o jogo (o tempo de espera se ajusta ao ritmo real da conta). Cada uma tem um interruptor no painel da conta.
+- **Automação do Ultimate PokeIdle (opcional):** só dois cliques: **JOGAR AGORA** quando a página recarrega e **ligar o Auto Hunt** (um clique por entrada no jogo). Se a caça parar de verdade (pelo menos 4 minutos sem resultado), recarrega o jogo. Cada um tem um interruptor no painel da conta.
 - **Gravador de ações (pokeidle.io e Ultimate):** grava os cliques que você dá no jogo, para criar rotinas novas. Não grava senhas nem o que você digita.
 - **Bandeja:** fechar no X não desliga as contas. Para sair de vez: ícone da bandeja → **Sair**.
 - **Levar as contas para outro computador:** em Ajustes, **Levar contas** salva um arquivo com as contas, os ajustes e o login delas; no outro PC, **Trazer contas** abre esse arquivo e tudo entra sem fazer login de novo (funciona entre Windows e Linux). O arquivo vale como a senha das contas: leve por pendrive e apague depois.
