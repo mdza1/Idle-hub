@@ -14,6 +14,12 @@ const EVERY_MS = 8_000;
 const ARM_MS = 4 * 60_000; // janela em que ele pode ligar o Auto Hunt depois de entrar
 const PLAY_GAP_MS = 30_000;
 const HUNT_GAP_MS = 45_000;
+// Fim de semana de 13-14/12: o servidor caiu às 01:40, voltou às 02:15, o PokeHub entrou e clicou UMA vez no Auto Hunt,
+// o clique não pegou e a conta ficou parada até de manhã (o servidor dizia "caça ativa=false").
+// Agora: até 3 cliques por entrada (45 s entre eles, só se a tela disser com certeza que está desligado) e,
+// se mesmo assim ficar desligado 10 min sem caçar, recarrega o jogo e tenta de novo.
+const HUNT_TRIES = 3;
+const HUNT_FAIL_RELOAD_MS = 10 * 60_000;
 // Sem encontro novo na tela por esse tempo = caça travada (normal: 1 encontro a cada ~5-20 s).
 const PROGRESS_STALL_MS = 90_000;
 
@@ -141,11 +147,11 @@ class UltimateAuto {
     this.lastHunt = 0;
     this.lastScreen = null;
     this.dumped = false;
-    this.huntClicked = false;
+    this.huntClicks = 0;
     this.panelDone = false;
     this.onLoad = () => {
       this.armedUntil = Date.now() + ARM_MS * 2;
-      this.huntClicked = false;
+      this.huntClicks = 0;
       this.panelDone = false;
     };
     wc.on('did-finish-load', this.onLoad);
@@ -287,6 +293,15 @@ class UltimateAuto {
       }
     } else {
       this.onSince = 0;
+      // Cliquei no Auto Hunt e ele continua desligado, sem caçar: recarrega e tenta de novo (no máx. 1 vez a cada 10 min).
+      if (s.on === false && opts.hunt && this.huntClicks > 0 && !this.huntingNow()
+        && now - this.lastHunt > HUNT_FAIL_RELOAD_MS && now - this.lastReload > HUNT_FAIL_RELOAD_MS) {
+        this.lastReload = now;
+        await this.onStall?.().catch(() => {});
+        this.log(`O Auto Hunt não ligou (${this.huntClicks} clique(s)); recarreguei o jogo para tentar de novo.`, 'reload');
+        this.wc.reload();
+        return;
+      }
     }
     if (opts.daily && new Date().getHours() >= DAILY_HOUR && this.state.dailyDay !== today()) {
       await this.runDaily();
@@ -314,7 +329,7 @@ class UltimateAuto {
     const now = Date.now();
     if (s.screen === 'game' && this.lastScreen !== 'game') {
       this.armedUntil = now + ARM_MS; // acabou de entrar
-      this.huntClicked = false;
+      this.huntClicks = 0;
       this.panelDone = false;
     }
     const sig = `${s.screen}|${s.pill}|${s.on}`;
@@ -353,13 +368,17 @@ class UltimateAuto {
     }
     // Só UM clique por entrada no jogo: o botão liga e desliga, e às vezes a tela demora a mostrar "ligado".
     // Antes ele clicava de novo 48 s depois e podia desligar a caça (visto em outro PC em 10/12).
-    if (s.screen === 'game' && s.pill && s.on === false && !this.huntingNow() && opts.hunt && now < this.armedUntil && !this.huntClicked && now - this.lastHunt > HUNT_GAP_MS) {
+    // O 2º e o 3º clique só se a leitura for segura (texto/aria/checkbox): pela cor dá para errar e desligar a caça.
+    const sure = s.how === 'texto' || s.how === 'aria' || s.how === 'checkbox';
+    if (s.screen === 'game' && s.pill && s.on === false && !this.huntingNow() && opts.hunt && now < this.armedUntil
+      && this.huntClicks < (sure ? HUNT_TRIES : 1) && now - this.lastHunt > HUNT_GAP_MS) {
       this.lastHunt = now;
-      this.huntClicked = true;
+      this.huntClicks += 1;
       await this.click(s.at);
-      this.log('Liguei o AUTO HUNT.');
+      this.log(this.huntClicks > 1 ? `Liguei o AUTO HUNT (tentativa ${this.huntClicks}: o clique anterior não pegou).` : 'Liguei o AUTO HUNT.');
       return;
     }
+
     // Uma vez por entrada no jogo, depois do Auto Hunt: abre o Navegador de caça (é dele que vem o contador de encontros).
     if (s.screen === 'game' && opts.panel && !this.panelDone && now < this.armedUntil) {
       this.panelDone = true;
