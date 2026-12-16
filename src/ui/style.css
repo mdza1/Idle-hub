@@ -58,6 +58,7 @@ code { font-family: var(--font-mono); font-size: 12px; background: var(--card-2)
 .slot.active { transform: translate(-2px, -2px); box-shadow: var(--sh-active); background: var(--card-2); }
 .slot .top { display: flex; align-items: center; gap: 5px; }
 .slot .top b { font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .top .tag.site { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
 .slot small { display: block; color: var(--muted); font-size: 12px; margin: 1px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot .g { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; margin-top: 4px; font-weight: 700; }
 .slot .st { white-space: nowrap; }
@@ -229,7 +230,7 @@ table.data tr.alldone td { opacity: .6; }
 .cell { display: flex; flex-direction: column; overflow: hidden; min-width: 0; min-height: 0; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-3); }
 .cell.big { grid-row: 1 / -1; }
 .cell-head { display: flex; align-items: center; gap: 6px; padding: 5px 7px 5px 12px; background: var(--c); border-bottom: var(--bw) solid var(--line); color: #fff; font-weight: 800; text-shadow: 0 1px 0 rgb(0 0 0 / .35); min-height: 40px; }
-.cell-head .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell-head .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 0 auto; max-width: 45%; }
 .cell-head .meta { opacity: .92; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 .cell-head .pill { background: var(--card-2); color: var(--ink); text-shadow: none; border: 2px solid var(--line); border-radius: var(--r-pill); padding: 0 9px; font-size: 12px; white-space: nowrap; }
 .cell-head .btn { text-shadow: none; box-shadow: none; }
@@ -329,6 +330,12 @@ dialog .banner { margin: 6px 0 12px; }
 #app.mini .slot::before { display: none; }
 #app.mini .slot > :not(.ring) { display: none; }
 #app.mini .slot > .ring { position: relative; left: 0; top: 0; margin: 0; }
+/* conta escondida da grade: apagada na lateral e com botão de volta no topo */
+.slot.hid { opacity: .62; border-style: dashed; }
+.slot.hid:hover, .slot.hid.active { opacity: 1; }
+.tag.hid { background: var(--card-2); }
+.btn.back { border-style: dashed; border-left: 6px solid var(--c); max-width: 190px; }
+.btn.back .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #app.mini .add { width: 64px; padding: 6px; font-size: 20px; line-height: 1; }
 #app.mini .side-foot { flex-direction: column; width: 64px; }
 #app.mini .side-foot .btn { padding: 6px; }

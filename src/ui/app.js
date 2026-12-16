@@ -203,10 +203,10 @@ function renderSidebar() {
         ? [monLabel(a.stats.active), placeOf(a)].filter(Boolean).join(' · ')
         : farm ? [p.level != null ? `nv ${fmt(p.level)}` : null, placeOf(a)].filter(Boolean).join(' · ') : a.game.host;
       const gold = a.stats.session.perHour.gold;
-      const tags = `${a.frozen ? `<span class="tag frz" title="Tela congelada">${ic('snow', 'i-sm')}</span>` : ''}${
-        poke ? `<span class="tag ${a.mode === 'light' ? 'leve' : 'nav'}">${a.mode === 'light' ? 'Leve' : 'Jogo'}</span>` : `<span class="tag site">${esc(a.game.label)}</span>`}`;
-      const tip = [a.name, STATUS[a.status], monLabel(a.stats.active), a.stats.wild ? `caçando ${monLabel(a.stats.wild)}` : null].filter(Boolean).join(' — ');
-      return `<button class="slot ${active ? 'active' : ''}" role="listitem" style="--c:${colorOf(a)}" data-sel="${esc(a.id)}" data-page="${farm ? 'panel' : 'game'}" title="${esc(tip)}">
+      const tags = `${a.hidden ? `<span class="tag hid" title="Escondida da grade (continua rodando)">${ic('eye-off', 'i-sm')}</span>` : ''}${a.frozen ? `<span class="tag frz" title="Tela congelada">${ic('snow', 'i-sm')}</span>` : ''}${
+        poke ? `<span class="tag ${a.mode === 'light' ? 'leve' : 'nav'}">${a.mode === 'light' ? 'Leve' : 'Jogo'}</span>` : a.hidden ? '' : `<span class="tag site">${esc(a.game.label)}</span>`}`;
+      const tip = [a.name, STATUS[a.status], monLabel(a.stats.active), a.stats.wild ? `caçando ${monLabel(a.stats.wild)}` : null, a.hidden ? 'escondida da grade' : null].filter(Boolean).join(' — ');
+      return `<button class="slot ${active ? 'active' : ''} ${a.hidden ? 'hid' : ''}" role="listitem" style="--c:${colorOf(a)}" data-sel="${esc(a.id)}" data-page="${farm ? 'panel' : 'game'}" title="${esc(tip)}">
         ${farm ? ring(a) : `<span class="ring" style="--c:${colorOf(a)};--p:0"><span class="face"><b>${esc(initialOf(a))}</b></span><i class="sdot ${esc(a.status)}"></i></span>`}
         <div class="top"><b>${esc(a.name)}</b>${tags}</div>
         <small>${esc(meta)}</small>
@@ -260,7 +260,8 @@ function topbar(sel, acc) {
       return T(
         'Todas as contas',
         `${t.online} de ${state.accounts.length} online${state.accounts.some(hasFarm) ? ` · ${short(t.goldH)} gold/h · ${fmt(t.rare)} raros` : ''}`,
-        `<div class="seg" role="group" aria-label="Layout">
+        `${state.accounts.filter((a) => a.hidden).map((a) => `<button class="btn sm back" style="--c:${colorOf(a)}" data-hide="${esc(a.id)}" data-v="0" title="${esc(`${a.name} está escondida e continua rodando (${STATUS[a.status]}). Clique para mostrar.`)}">${dot(a.status)}<span class="name">${esc(a.name)}</span>${ic('eye', 'i-sm')}</button>`).join('')}
+        <div class="seg" role="group" aria-label="Layout">
           <button data-layout="grid" aria-pressed="${L === 'grid'}">${ic('grid', 'i-sm')}Grade</button>
           <button data-layout="cols" aria-pressed="${L === 'cols'}">${ic('cols', 'i-sm')}Colunas</button>
           <button data-layout="focus" aria-pressed="${L === 'focus'}">${ic('focus', 'i-sm')}Foco</button></div>`,
@@ -339,6 +340,8 @@ function accountSettings(a) {
     ${browser ? `<div class="opt static"><div class="txt"><b>Tela</b><span>Congelar economiza placa de vídeo; o jogo continua rodando.</span></div>
       <button class="btn" data-freeze="${esc(a.id)}" data-v="${a.frozen ? 0 : 1}">${ic(a.frozen ? 'sun' : 'snow', 'i-sm')}${a.frozen ? 'Descongelar' : 'Congelar'}</button>
       ${iconBtn(a.muted ? 'mute' : 'volume', a.muted ? 'Ligar o som' : 'Deixar mudo', 'data-act="mute"')}</div>` : ''}
+    <div class="opt static"><div class="txt"><b>Na grade</b><span>Esconder tira a conta da grade e deixa o espaço para as outras. Ela continua rodando e quase não gasta placa de vídeo.</span></div>
+      <button class="btn" data-hide="${esc(a.id)}" data-v="${a.hidden ? 0 : 1}">${ic(a.hidden ? 'eye' : 'eye-off', 'i-sm')}${a.hidden ? 'Mostrar' : 'Esconder'}</button></div>
     <div class="opt static"><div class="txt"><b>Posição</b><span>Ordem na lista e na grade; Destaque deixa esta conta grande no layout Foco.</span></div>
       ${iconBtn('up', 'Mover para cima', 'data-act="up"')}${iconBtn('down', 'Mover para baixo', 'data-act="down"')}
       <button class="btn" data-focus="${esc(a.id)}" ${state.settings.focusId === a.id ? 'aria-pressed="true"' : ''}>${ic('star', 'i-sm')}Destaque</button></div>
@@ -545,21 +548,24 @@ function eventList(list, withAccount) {
 
 // ---------- grade / colunas / foco ----------
 function renderGrid() {
-  const accs = state.accounts;
+  const accs = state.accounts.filter((a) => !a.hidden);
   const n = accs.length;
+  if (!n) return empty('eye-off', '<b>Todas as contas estão escondidas</b><br>Elas continuam rodando. Clique no nome de uma, ali em cima, para mostrar.', '', 'big');
   const L = state.settings.layout;
   const focus = L === 'focus' && n > 1 ? accs.find((a) => a.id === state.settings.focusId) ?? accs[0] : null;
   let style;
+  let fill = 1; // a última conta ocupa as colunas que sobrariam vazias
   let order = accs;
   if (focus) {
     order = [focus, ...accs.filter((a) => a !== focus)];
     style = `grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);grid-template-rows:repeat(${n - 1},minmax(0,1fr))`;
   } else {
     const cols = L === 'cols' ? n : n <= 2 ? n : Math.ceil(Math.sqrt(n));
+    fill = cols - ((n - 1) % cols);
     style = `grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${Math.ceil(n / cols)},minmax(0,1fr))`;
   }
   const cells = order
-    .map((a) => {
+    .map((a, i) => {
       const s = a.stats;
       const se = s.session;
       const poke = isPoke(a);
@@ -571,6 +577,7 @@ function renderGrid() {
         ${farm && a.status === 'online' && se.perHour.gold ? `<span class="pill">${short(se.perHour.gold)}/h</span>` : ''}
         ${a.status === 'paused' ? '' : iconBtn('pause', 'Pausar (desconectar)', `data-pause="${esc(a.id)}"`, 'sm')}
         ${browser && a.status !== 'paused' ? iconBtn(a.frozen ? 'sun' : 'snow', a.frozen ? 'Descongelar' : 'Congelar tela', `data-freeze="${esc(a.id)}" data-v="${a.frozen ? 0 : 1}"`, 'sm') : ''}
+        ${iconBtn('minus', 'Esconder da grade (continua rodando)', `data-hide="${esc(a.id)}" data-v="1"`, 'sm')}
         ${focus && !big ? iconBtn('star', 'Deixar esta grande', `data-focus="${esc(a.id)}"`, 'sm') : ''}
         ${browser ? iconBtn('expand', 'Abrir grande', `data-sel="${esc(a.id)}" data-page="game"`, 'sm') : ''}
         ${iconBtn(farm ? 'chart' : 'settings', farm ? 'Painel da conta' : 'Ajustes da conta', `data-sel="${esc(a.id)}" data-page="panel"`, 'sm')}</div>`;
@@ -586,7 +593,7 @@ function renderGrid() {
         // a aba do jogo é colocada por cima desta área (data-view)
         body = `<div class="cell-body" data-view="${esc(a.id)}" data-kind="${big ? 'big' : 'cell'}"><div class="wait">${ic('play', 'i-lg')}${esc(STATUS[a.status])}</div></div>`;
       }
-      return `<div class="cell ${big ? 'big' : ''}" style="--c:${colorOf(a)}">${head}${body}</div>`;
+      return `<div class="cell ${big ? 'big' : ''}" style="--c:${colorOf(a)}${fill > 1 && i === n - 1 ? `;grid-column:span ${fill}` : ''}">${head}${body}</div>`;
     })
     .join('');
   return `<div class="grid4" style="${style}">${cells}</div>`;
@@ -1078,7 +1085,10 @@ document.addEventListener('click', async (e) => {
       if (got) await api.call('add', got.name, got.url);
     } else if (d.sel) await api.call('select', d.sel, d.page);
     else if (d.card) await api.call('select', d.card, 'panel');
-    else if (d.freeze) await api.call('freeze', d.freeze, d.v === '1');
+    else if (d.hide) {
+      await api.call('hide', d.hide, d.v === '1');
+      if (d.v === '1') toast('Escondida: continua rodando. Para voltar, clique no nome dela no topo da grade.');
+    } else if (d.freeze) await api.call('freeze', d.freeze, d.v === '1');
     else if (d.pause) await api.call('pause', d.pause);
     else if (d.freezeall) await api.call('freezeAll', d.freezeall === '1');
     else if (d.focus) {

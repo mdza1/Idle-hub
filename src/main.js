@@ -728,7 +728,8 @@ function tapGameSocket(acc, wc) {
   } catch {
     return;
   }
-  wc.debugger.sendCommand('Network.enable').catch(() => {});
+  // Só interessam as mensagens do WebSocket: não guarda na memória o conteúdo das imagens e arquivos baixados.
+  wc.debugger.sendCommand('Network.enable', { maxResourceBufferSize: 1_000_000, maxTotalBufferSize: 2_000_000 }).catch(() => {});
   wc.debugger.on('message', (_e, method, params) => {
     if (method === 'Network.webSocketCreated') {
       try {
@@ -1110,6 +1111,7 @@ const EVENT_TEXT = {
 // O Ultimate para de caçar se a janela some de verdade (o jogo fica "em segundo plano").
 // Então, com conta do Ultimate aberta, "fechar" deixa a janela invisível, fora da barra e sem pegar cliques.
 let ghost = false;
+const windowSeen = () => !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && !ghost;
 const ultimateRunning = () => accounts.some((a) => isUltimate(a) && rt.get(a.id)?.view);
 function hideToTray() {
   if (!win || win.isDestroyed()) return;
@@ -1124,6 +1126,7 @@ function hideToTray() {
   if (win.isMinimized()) win.restore();
   if (!win.isVisible()) win.showInactive();
   win.blur();
+  layout(); // tira os jogos da vista: na bandeja não precisam desenhar
 }
 
 function showWindow() {
@@ -1138,6 +1141,7 @@ function showWindow() {
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+  layout();
 }
 
 // ---------- imagens (PokéSprite, ver sprites.js) ----------
@@ -1330,31 +1334,55 @@ function applyZoom(acc, width, base) {
 // aqui só posicionamos as abas. Assim o visual pode mudar sem mexer em contas de pixels no main.
 function placeViews() {
   if (!win || win.isDestroyed()) return;
-  const visible = win.isVisible() && !win.isMinimized();
+  // Janela na bandeja (invisível) ou minimizada: ninguém está vendo, então nenhum jogo precisa desenhar.
+  const seen = SMOKE || windowSeen();
   for (const a of accounts) {
     const r = rt.get(a.id);
     const view = r?.view;
     if (!view) continue;
-    const rect = a.frozen ? null : viewRects[a.id];
+    const rect = a.frozen || !seen ? null : viewRects[a.id];
+    // Só mexe na aba quando o lugar dela muda (reposicionar à toa faz o jogo redesenhar).
+    const place = rect ? `${rect.x},${rect.y},${rect.w},${rect.h}` : isUltimate(a) ? 'fora da vista' : 'fora da janela';
+    const moved = r.placedView !== view || r.placed !== place;
     if (rect) {
-      win.contentView.addChildView(view);
-      view.setBounds({ x: rect.x, y: rect.y, width: rect.w, height: rect.h });
+      if (moved) {
+        win.contentView.addChildView(view);
+        view.setBounds({ x: rect.x, y: rect.y, width: rect.w, height: rect.h });
+      }
       applyZoom(a, rect.w, rect.kind === 'full' ? FOCUS_WIDTH : rect.kind === 'big' ? BIG_WIDTH : GRID_WIDTH);
     } else if (isUltimate(a)) {
-      // O Ultimate só carrega o mundo e avança a caça com a aba "na tela": fica na janela, mas fora da vista.
-      win.contentView.addChildView(view, 0);
-      view.setBounds({ x: -4000, y: 0, width: 1280, height: 800 });
-      applyZoom(a, 1280, GRID_WIDTH);
-    } else {
+      // O Ultimate só avança a caça com a aba dentro da janela: fica nela, mas fora da vista. Ali ele desenha
+      // ~1 quadro/s em vez de 60 e caça no mesmo ritmo (diagnóstico: 411 s por lote fora, 412 s na tela).
+      // Se já esteve na tela, mantém o tamanho e o zoom que tinha: o jogo não precisa se rearrumar na ida nem na volta.
+      if (moved) {
+        const was = r.placedView === view ? view.getBounds() : null;
+        const keep = was && was.width >= 300 && was.height >= 200;
+        win.contentView.addChildView(view, 0);
+        view.setBounds({ x: -4000, y: 0, width: keep ? was.width : 1280, height: keep ? was.height : 800 });
+        if (!keep) applyZoom(a, 1280, GRID_WIDTH);
+      }
+    } else if (moved) {
       try {
         win.contentView.removeChildView(view);
       } catch {
         // já fora
       }
     }
+    r.placedView = view;
+    r.placed = place;
     r.shown = !!rect;
-    perf.visibility(a.id, !!rect && visible);
+    perf.visibility(a.id, !!rect);
   }
+}
+
+// Esconder a conta da grade: ela continua rodando, só não ocupa espaço nem desenha a tela.
+function setHidden(id, value) {
+  const acc = accountById(id);
+  if (!acc) return;
+  acc.hidden = !!value;
+  saveAccounts();
+  diag(acc, value ? 'conta escondida da grade (continua rodando)' : 'conta de volta à grade');
+  layout();
 }
 
 function setViewRects(rects) {
@@ -1410,6 +1438,7 @@ function accountState(acc) {
     muted: !!acc.muted,
     zoom: acc.zoom || 1,
     frozen: !!acc.frozen,
+    hidden: !!acc.hidden,
     gameMode: acc.gameMode ?? null,
     bgUltra: perf.inBgUltra(acc.id),
     nextReload: perf.nextReload(acc.id),
@@ -1459,6 +1488,12 @@ function snapshot() {
 }
 
 let bgNow = null;
+// Atualização de rotina (a cada 2 s). Sem ninguém olhando (bandeja ou minimizado, sem relatório aberto), só a cada 10 s.
+let idleTicks = 0;
+function routinePush() {
+  if (!TEST && !reportWin && !windowSeen() && ++idleTicks % 5) return;
+  pushState();
+}
 function pushState() {
   const s = snapshot();
   const bg = THEME_BG[s.theme];
@@ -1524,7 +1559,7 @@ function createWindow(hidden) {
   });
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
   lockToApp(win);
-  win.on('resize', layout);
+  win.on('resize', placeViews); // a interface mede de novo sozinha e manda as áreas
   for (const ev of ['show', 'hide', 'minimize', 'restore']) win.on(ev, layout);
   win.on('close', (e) => {
     // Fechar só esconde: as contas continuam rodando na bandeja.
@@ -1642,6 +1677,8 @@ const handlers = {
   },
   focusOn: (id) => {
     if (!accountById(id)) return;
+    accountById(id).hidden = false; // deixar grande também traz de volta
+    saveAccounts();
     settings.focusId = id;
     settings.layout = 'focus';
     saveSettings();
@@ -1731,6 +1768,7 @@ const handlers = {
     saveAccounts();
     layout();
   },
+  hide: (id, value) => setHidden(id, value),
   freeze: (id, value) => setFrozen(id, value),
   freezeAll: async (value) => {
     for (const a of accounts) if (a.mode === 'browser' && !!a.frozen !== !!value) await setFrozen(a.id, value);
@@ -1857,7 +1895,7 @@ app.whenReady().then(() => {
   layout();
   nativeTheme.on('updated', () => pushState()); // tema "do sistema" acompanha o Windows/Linux
   if (settings.report.open && !TEST) toggleReport(true);
-  setInterval(pushState, 2000);
+  setInterval(routinePush, 2000);
   setInterval(saveSessions, 30_000);
   setInterval(historyTick, TICK_MS);
   setInterval(passeTick, 60_000);

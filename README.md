@@ -87,6 +87,8 @@ Quem já usa Node pode rodar `npm install` e `npm start` direto.
 ### 3. No dia a dia
 
 - **Navegador ou Leve:** no topo do painel da conta. *Navegador* roda o jogo numa aba escondida (continua rodando com a janela minimizada); *Leve* fecha a aba e mantém a conta online só pela conexão do jogo.
+- **Esconder (botão `_` no cartão da conta):** tira a conta da grade e dá o espaço para as outras; ela continua rodando e quase não gasta placa de vídeo. Para voltar, clique no nome dela no topo da grade.
+- **Na bandeja ou minimizado:** os jogos continuam rodando, mas param de desenhar, porque ninguém está vendo.
 - **Congelar:** a conta continua farmando, mas não desenha a tela. O botão **Congelar** embaixo da barra lateral congela todas.
 - **Tema:** o botão redondo no canto de cima troca entre claro e escuro.
 - **Sair de vez:** ícone da bandeja → **Sair**. O X só esconde a janela.
