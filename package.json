@@ -1,7 +1,7 @@
 {
     "name":  "idlehub",
     "productName":  "IdleHub",
-    "version":  "0.1.0",
+    "version":  "0.2.0",
     "private":  true,
     "description":  "Hub para jogos idle de navegador: várias contas lado a lado, cada uma com seu perfil, painel de farm e avisos.",
     "license":  "MIT",
