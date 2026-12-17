@@ -7,6 +7,7 @@ let state = null;
 const last = { sidebar: '', top: '', stage: '' };
 let historyFilter = 'all';
 let activityFilter = 'all';
+const openCaptures = new Set(); // capturas abertas na lista (mostrando todos os stats)
 const snapshots = new Map(); // id -> { at, url }
 
 // Skin atual: palavras do tema (W.unit, W.team…) e o emblema. 'emblem' vira o ícone da skin (pokébola na Pokédex).
@@ -105,6 +106,7 @@ function beep(notes) {
 const SOUNDS = {
   'shiny-seen': [[880, 0.15], [1175, 0.15], [1568, 0.3]],
   'shiny-caught': [[1047, 0.12], [1319, 0.12], [1568, 0.12], [2093, 0.35]],
+  'good-caught': [[784, 0.12], [1047, 0.12], [1568, 0.25]],
   rare: [[784, 0.12], [1047, 0.12], [1319, 0.3]],
   sale: [[988, 0.1], [1319, 0.25]],
   pm: [[660, 0.12], [880, 0.2]],
@@ -282,7 +284,7 @@ function topbar(sel, acc) {
     case 'goals':
       return T('Objetivos', 'Voltam a ficar pendentes sozinhos na virada · horário de Brasília');
     case 'activity':
-      return T('Atividade', 'Desde que o IdleHub abriu');
+      return T('Atividade', 'Avisos desde que o IdleHub abriu; as capturas ficam guardadas');
     case 'settings':
       return T('Configurações');
     default:
@@ -537,10 +539,59 @@ function renderPanel(a) {
   ${accountSettings(a)}</div>`;
 }
 
+// ---------- capturas (linha que abre no clique com todos os stats) ----------
+const IV_LABELS = ['HP', 'ATQ', 'DEF', 'ATQ.E', 'DEF.E', 'VEL'];
+const dec = (n, d = 2) => n.toFixed(d).replace('.', ',');
+const ivTone = (v, max) => (v >= max - 2 ? 'top' : v >= max * 0.6 ? 'mid' : 'low');
+
+// Gráfico de seis pontas: quanto mais cheio, mais perto do máximo em cada atributo.
+function ivHex(m) {
+  const at = (r, i) => {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    return [80 + r * Math.cos(a), 70 + r * Math.sin(a)];
+  };
+  const shape = (radius) => IV_LABELS.map((_, i) => at(radius(i), i).map((n) => n.toFixed(1)).join(',')).join(' ');
+  const text = IV_LABELS.map((l, i) => {
+    const [x, y] = at(60, i);
+    return `<text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}">${l}</text>`;
+  }).join('');
+  return `<svg class="hex" viewBox="0 0 160 140" aria-hidden="true">${[48, 32, 16].map((r) => `<polygon class="web" points="${shape(() => r)}"/>`).join('')}
+    <polygon class="val" points="${shape((i) => Math.min(1, m.ivs[i] / m.ivMax) * 48)}"/>${text}</svg>`;
+}
+
+function captureDetails(m) {
+  const facts = [
+    ['Qualidade', m.quality != null && `×${dec(m.quality)}`],
+    ['Potência', m.potencia != null && `${m.potencia} de 5`],
+    ['Natureza', m.nature],
+    ['Habilidade', m.ability],
+    ['Raridade', m.rarity],
+    ['Bola', m.ball],
+    ['Soma dos IVs', m.ivSum != null && `${fmt(m.ivSum)} de ${m.ivMax * 6}`],
+    ['Vendido sozinho', m.sold && `${fmt(m.sold)} gold`],
+    ['Foi para', m.depot && !m.sold && 'Depot'],
+  ].filter(([, v]) => v);
+  const bars = m.ivs
+    ? `${ivHex(m)}<div class="ivbars">${m.ivs.map((v, i) => `<div class="${ivTone(v, m.ivMax)}"><span>${IV_LABELS[i]}</span><em><i style="width:${Math.min(100, (v / m.ivMax) * 100).toFixed(1)}%"></i></em><b>${v}</b></div>`).join('')}</div>`
+    : '<p class="noiv">O jogo não mandou os IVs desta captura.</p>';
+  return `<div class="cap-det">${bars}${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<span><small>${esc(k)}</small>${esc(v)}</span>`).join('')}</div>` : ''}</div>`;
+}
+
+function captureRow(e, withAccount) {
+  const m = e.mon;
+  const open = openCaptures.has(e.id);
+  const score = m.nota != null ? ['Nota', dec(m.nota)] : m.ivPct != null ? ['IV', `${Math.floor(m.ivPct)}%`] : null;
+  const gender = { M: ['♂', 'macho'], F: ['♀', 'fêmea'] }[m.gender];
+  return `<li class="cap ${m.shiny ? 'shiny' : ''}"><button class="cap-row" data-cap="${esc(e.id)}" aria-expanded="${open}">
+    <span class="t">${time(e.at)}</span><span class="pm">${e.img ? spr(e) : ic('star')}</span>
+    <span class="who"><b>${esc(monName(m.name) ?? W.unit)}</b>${gender ? `<span class="muted" title="${gender[1]}">${gender[0]}</span>` : ''}${m.shiny ? `<span class="tagsh">✦ ${esc(W.shiny)}</span>` : ''}${m.level != null ? `<span class="lv">Nv. ${fmt(m.level)}</span>` : ''}${withAccount ? `<span class="chip sm">${esc(e.account)}</span>` : ''}</span>
+    ${score ? `<span class="score"><small>${score[0]}</small>${score[1]}</span>` : ''}${ic(open ? 'up' : 'down', 'arrow')}</button>${open ? captureDetails(m) : ''}</li>`;
+}
+
 function eventList(list, withAccount) {
   return `<ul class="events">${list
     .map(
-      (e) => `<li class="${EVENT_CLASS[e.kind] ?? ''}"><span class="t">${time(e.at)}</span>${e.img ? `<span class="evimg ${/^shiny|faint/.test(e.kind) ? 'mon' : ''}">${spr(e)}</span>` : ic(EVENT_ICON[e.kind] ?? 'info', 'i-sm')}
+      (e) => e.mon ? captureRow(e, withAccount) : `<li class="${EVENT_CLASS[e.kind] ?? ''}"><span class="t">${time(e.at)}</span>${e.img ? `<span class="evimg ${/^shiny|faint/.test(e.kind) ? 'mon' : ''}">${spr(e)}</span>` : ic(EVENT_ICON[e.kind] ?? 'info', 'i-sm')}
       ${withAccount ? `<span class="chip sm">${esc(e.account)}</span>` : ''}<span class="body"><b>${esc(cleanTitle(e.title))}</b> ${esc(e.body)}</span></li>`,
     )
     .join('')}</ul>`;
@@ -742,12 +793,13 @@ function renderGoals() {
 
 // ---------- atividade ----------
 const ACTIVITY_FILTERS = [
-  ['all', 'Tudo', 'bell'], ['rare', 'Drops raros', 'gem'], ['shiny', 'Shiny', 'sparkle'], ['sale', 'Vendas', 'coin'], ['pm', 'Mensagens', 'mail'], ['problem', 'Problemas', 'alert'],
+  ['all', 'Tudo', 'bell'], ['caught', 'Capturas', 'star'], ['rare', 'Drops raros', 'gem'], ['shiny', 'Shiny', 'sparkle'], ['sale', 'Vendas', 'coin'], ['pm', 'Mensagens', 'mail'], ['problem', 'Problemas', 'alert'],
 ];
-const EMPTY_ACTIVITY = { all: 'Nada por enquanto.', rare: 'Nenhum drop raro ainda.', shiny: 'Nenhum shiny ainda.', sale: 'Nenhuma venda ainda.', pm: 'Nenhuma mensagem.', problem: 'Nenhum problema. 👍' };
+const EMPTY_ACTIVITY = { all: 'Nada por enquanto.', caught: 'Nada por aqui ainda. Entram os shinies, IV de 80% ou mais no Ultimate e nota 3,5 ou mais no pokeidle.io.', rare: 'Nenhum drop raro ainda.', shiny: 'Nenhum shiny ainda.', sale: 'Nenhuma venda ainda.', pm: 'Nenhuma mensagem.', problem: 'Nenhum problema. 👍' };
 function matchActivity(e) {
   switch (activityFilter) {
     case 'all': return true;
+    case 'caught': return !!e.mon;
     case 'shiny': return e.kind.startsWith('shiny');
     case 'problem': return ['down', 'low', 'faint'].includes(e.kind);
     default: return e.kind === activityFilter;
@@ -756,7 +808,7 @@ function matchActivity(e) {
 function renderActivity() {
   const list = state.activity.filter(matchActivity);
   return `<div class="page"><div class="toolbar chips" role="group" aria-label="Filtro">${ACTIVITY_FILTERS.map(
-    ([k, l, i]) => `<button class="chip" data-activity="${k}" aria-pressed="${activityFilter === k}">${ic(i, 'i-sm')}${esc(k === 'shiny' ? W.shiny : l)}</button>`,
+    ([k, l, i]) => `<button class="chip" data-activity="${k}" aria-pressed="${activityFilter === k}">${ic(i, 'i-sm')}${esc(k === 'shiny' ? W.shiny : k === 'caught' ? W.captures : l)}</button>`,
   ).join('')}</div>
   <div class="section">${list.length ? eventList(list, true) : empty(ACTIVITY_FILTERS.find((f) => f[0] === activityFilter)[2], activityFilter === 'shiny' ? `Nenhum ${low(W.shiny)} ainda.` : EMPTY_ACTIVITY[activityFilter])}</div></div>`;
 }
@@ -765,6 +817,7 @@ function renderActivity() {
 const NOTIFY_LABELS = {
   'shiny-seen': ['Shiny apareceu', ''],
   'shiny-caught': ['Shiny capturado', ''],
+  'good-caught': ['Boa captura', 'IV de 80% ou mais no Ultimate, nota 3,5 ou mais no pokeidle.io. Desligado, ainda aparece em Atividade.'],
   rare: ['Drop raro', 'Boss token, fragmentos, osso, tickets'],
   sale: ['Venda no mercado', ''],
   pm: ['Mensagem privada', ''],
@@ -1094,6 +1147,10 @@ document.addEventListener('click', async (e) => {
     else if (d.focus) {
       await api.call('focusOn', d.focus);
       if (sel?.page === 'panel') toast('Esta conta fica grande no layout Foco');
+    } else if (d.cap) {
+      if (!openCaptures.delete(d.cap)) openCaptures.add(d.cap);
+      render();
+      document.querySelector(`[data-cap="${d.cap}"]`)?.focus();
     } else if (d.activity) {
       activityFilter = d.activity;
       render();

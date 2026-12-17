@@ -61,6 +61,7 @@ As contas e os números das imagens são de exemplo (modo `--demo`).
 - **Skins:** 7 visuais com textos e ícones próprios, tema claro e escuro, e iniciar junto com o sistema.
 - **Imagens dos Pokémon:** em cada conta, um anel com o progresso do nível, o Pokémon ativo no meio e o que está caçando num selo (rosa se for shiny). No painel, o ativo e o selvagem em tamanho grande, a equipe e as capturas da sessão; ícones nos drops, na mochila e nos avisos. Veja [Imagens dos Pokémon](#imagens-dos-pokémon).
 - **Barra lateral recolhível:** a setinha no topo da barra (ou **Ctrl+B**) deixa só os anéis das contas, e as telas dos jogos se ajustam na hora.
+- **Capturas na Atividade:** shiny nos dois jogos, IV de 80% ou mais no Ultimate e nota 3,5 ou mais no pokeidle.io, com a imagem do Pokémon. Clique na linha para ver os 6 IVs e o resto dos stats. As últimas 100 de cada conta ficam guardadas. Para calcular a nota, o IdleHub baixa uma vez por dia a lista pública de espécies do pokeidle.io.
 - **Shiny na bandeja:** quando aparece um shiny, o aviso do sistema vem com a foto do Pokémon e o ícone da bandeja ganha uma estrelinha que pisca até você abrir o IdleHub.
 
 ## Como usar

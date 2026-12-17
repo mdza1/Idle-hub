@@ -13,6 +13,8 @@ const { readJson, writeJson, removeFile } = require('./store');
 const { LightClient } = require('./light');
 const { AccountStats } = require('./stats');
 const { UltimateStats } = require('./stats-ultimate');
+const { scoreText } = require('./captures');
+const { loadSpecies } = require('./nota');
 const { Recorder } = require('./recorder');
 const { Restock } = require('./restock');
 const { UltimateAuto } = require('./ultimate-auto');
@@ -90,7 +92,7 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 // ---------- configurações ----------
 
 const DEFAULT_SETTINGS = {
-  notify: { 'shiny-seen': true, 'shiny-caught': true, rare: true, sale: true, pm: true, low: true, down: true, faint: false },
+  notify: { 'shiny-seen': true, 'shiny-caught': true, 'good-caught': false, rare: true, sale: true, pm: true, low: true, down: true, faint: false },
   sound: true,
   closeToTray: true,
   openAtLogin: false,
@@ -231,6 +233,8 @@ function runtime(acc) {
     wsIds: new Set(),
     gameOnline: false,
     events: [],
+    captures: readJson(`capturas-${acc.id}.json`, []), // capturas boas (ficam guardadas ao fechar)
+    capturesSaved: true,
     stats: null,
     snapshot: null,
     snapshotAt: 0,
@@ -275,10 +279,22 @@ function addAccount(name, url) {
   };
   accounts.push(acc);
   saveAccounts();
+  refreshSpecies();
   selected = { id: acc.id, page: 'game' };
   ensureView(acc);
   layout();
   return acc.id;
+}
+
+// Atributos das espécies, para calcular a nota das capturas do pokeidle.io (baixa no máximo uma vez por dia).
+let speciesJob = null;
+function refreshSpecies() {
+  if (speciesJob || !accounts.some(isPokeidle)) return;
+  speciesJob = loadSpecies((u) => net.fetch(u), (t) => diag(null, t))
+    .catch((e) => diag(null, `espécies do pokeidle: ${e.message}`))
+    .finally(() => {
+      speciesJob = null;
+    });
 }
 
 async function removeAccount(id) {
@@ -291,6 +307,7 @@ async function removeAccount(id) {
   accounts = accounts.filter((a) => a.id !== id);
   saveAccounts();
   removeFile(`session-${id}.json`);
+  removeFile(`capturas-${id}.json`);
   removeFile(`ultimate-rotinas-${id}.json`);
   history.forget(id);
   try {
@@ -820,6 +837,11 @@ function tapUltimate(acc, wc) {
           return;
         }
         r.stats.handleApi(where, data);
+        if (r.stats.captureShape && !r.captureShapeSeen) {
+          r.captureShapeSeen = true;
+          const c = r.stats.captureShape;
+          diag(acc, `formato da captura: ivs=${c.ivs ? 'sim' : 'NÃO'} · relatório: ${c.report} · captura: ${c.capture} · pokémon: ${c.mon}`);
+        }
         if (where.startsWith('/api/idle/batch')) {
           r.gameOnline = true;
           if (Array.isArray(data.reports) && data.reports.length) {
@@ -1098,7 +1120,8 @@ function removeExtension(dir) {
 
 const EVENT_TEXT = {
   'shiny-seen': (e) => ['✨ Shiny apareceu!', e.name ? `Um ${e.name} shiny apareceu.` : 'Um shiny apareceu.'],
-  'shiny-caught': (e) => ['✨ Shiny capturado!', e.name ? `${e.name} shiny foi capturado.` : 'Um shiny foi capturado.'],
+  'shiny-caught': (e) => ['✨ Shiny capturado!', `${e.name ? `${e.name} shiny` : 'Um shiny'} foi capturado${scoreText(e.mon) ? ` (${scoreText(e.mon)})` : ''}.`],
+  'good-caught': (e) => ['⭐ Boa captura!', `${e.name ?? 'Pokémon'} com ${scoreText(e.mon)}.`],
   rare: (e) => ['💎 Drop raro!', `${e.qty > 1 ? `${e.qty}× ` : ''}${e.name}`],
   sale: (e) => ['💰 Venda no mercado', `${e.text} vendido por ${e.value.toLocaleString('pt-BR')} ${e.gems ? 'gemas' : 'gold'}.`],
   pm: (e) => [`✉️ Mensagem de ${e.from}`, e.text],
@@ -1148,7 +1171,8 @@ function showWindow() {
 // Caminho da imagem de um aviso: o Pokémon do shiny/desmaio ou o item do drop.
 function eventImage(ev) {
   if (!settings.sprites || !ev?.name) return null;
-  if (ev.kind === 'shiny-seen' || ev.kind === 'shiny-caught') return sprites.monPath({ name: ev.name, shiny: true });
+  if (ev.kind === 'shiny-seen' || ev.kind === 'shiny-caught') return sprites.monPath({ name: ev.name, species: ev.mon?.species, shiny: true });
+  if (ev.kind === 'good-caught') return sprites.monPath({ name: ev.name, species: ev.mon?.species });
   if (ev.kind === 'faint') return sprites.monPath({ name: ev.name });
   if (ev.kind === 'rare') return sprites.itemPath(ev.name);
   return null;
@@ -1182,14 +1206,24 @@ function withSprites(stats) {
   };
 }
 
+const MAX_CAPTURES = 100; // guardadas por conta
+const newest = (a, b) => b.at - a.at;
+
 function onGameEvent(id, ev) {
   const acc = accountById(id);
   if (!acc) return;
   const r = runtime(acc);
   const [title, body] = EVENT_TEXT[ev.kind]?.(ev) ?? [ev.kind, ''];
   const img = eventImage(ev);
-  r.events.unshift({ at: Date.now(), kind: ev.kind, title, body, img: sprites.spriteUrl(img) });
-  r.events.length = Math.min(r.events.length, 100);
+  const item = { at: Date.now(), kind: ev.kind, title, body, img: sprites.spriteUrl(img) };
+  if (ev.mon) {
+    r.captures.unshift({ ...item, id: crypto.randomUUID().slice(0, 8), mon: ev.mon });
+    r.captures.length = Math.min(r.captures.length, MAX_CAPTURES);
+    r.capturesSaved = false;
+  } else {
+    r.events.unshift(item);
+    r.events.length = Math.min(r.events.length, 100);
+  }
   if (!settings.notify[ev.kind] || TEST) return;
   const label = r.stats.profile.nick ? `${acc.name} (${r.stats.profile.nick})` : acc.name;
   if (ev.kind === 'shiny-seen' || ev.kind === 'shiny-caught') tray?.shiny(!win?.isFocused());
@@ -1450,17 +1484,21 @@ function accountState(acc) {
       : (acc.mode === 'light' ? r.lightMessage : r.pageError
         ?? (isUltimate(acc) && status === 'stopped' ? `Sem caçar há mais de ${secs(huntWindow(r))} (Auto Hunt desligado ou conexão caiu). O IdleHub tenta recarregar sozinho.` : null)),
     stats: withSprites(stats),
-    events: r.events.slice(0, 20),
+    events: [...r.captures.slice(0, 20), ...r.events.slice(0, 20)].sort(newest).slice(0, 20),
   };
 }
 
 function activity() {
+  // As capturas têm espaço próprio: muitos avisos comuns não empurram um shiny para fora da lista.
   const all = [];
+  const caught = [];
   for (const acc of accounts) {
     const r = rt.get(acc.id);
-    for (const e of r?.events ?? []) all.push({ ...e, account: acc.name, accountId: acc.id });
+    const tag = { account: acc.name, accountId: acc.id };
+    for (const e of r?.events ?? []) all.push({ ...e, ...tag });
+    for (const e of r?.captures ?? []) caught.push({ ...e, ...tag });
   }
-  return all.sort((a, b) => b.at - a.at).slice(0, 200);
+  return [...all.sort(newest).slice(0, 200), ...caught.sort(newest).slice(0, 100)].sort(newest);
 }
 
 function onlineIds() {
@@ -1849,7 +1887,12 @@ ipcMain.handle('call', async (event, name, args) => {
 function saveSessions() {
   for (const acc of accounts) {
     const r = rt.get(acc.id);
-    if (r) writeJson(`session-${acc.id}.json`, r.stats.session);
+    if (!r) continue;
+    writeJson(`session-${acc.id}.json`, r.stats.session);
+    if (!r.capturesSaved) {
+      writeJson(`capturas-${acc.id}.json`, r.captures);
+      r.capturesSaved = true;
+    }
   }
 }
 
@@ -1881,6 +1924,8 @@ app.whenReady().then(() => {
     acc.gameMode ??= null;
   }
   spriteServer = sprites.serve({ protocol, net, cacheDir: path.join(app.getPath('userData'), 'sprites'), localDir: path.join(__dirname, '..', 'sprites'), log: (t) => diag(null, t) });
+  refreshSpecies();
+  setInterval(refreshSpecies, 3600_000);
   const startHidden = process.argv.includes('--hidden') && settings.startHidden;
   createWindow(startHidden);
   // Abriu escondido com o Windows: quando as abas existirem, passa para o modo invisível (o Ultimate continua caçando).

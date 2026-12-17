@@ -360,3 +360,40 @@ dialog .banner { margin: 6px 0 12px; }
 .evimg .spr { position: absolute; left: 50%; top: 50%; width: 24px; transform: translate(-50%, -50%); }
 .evimg.mon .spr { width: 50px; transform: translate(-50%, -56%); }
 .events .shiny .evimg { background: color-mix(in srgb, #ff7ad9 28%, var(--card-2)); }
+
+/* capturas na Atividade: linha compacta que abre com todos os stats */
+.events li.cap { display: block; container-type: inline-size; }
+.cap-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-radius: 12px; }
+.events li.cap .cap-row:hover .arrow { color: var(--ink); }
+.cap .pm { position: relative; width: 52px; height: 52px; border: 2px solid var(--line); border-radius: 12px; background: var(--card-2); overflow: hidden; flex: none; display: grid; place-items: center; }
+.cap .pm .spr { position: absolute; left: 50%; top: 50%; width: 80px; transform: translate(-50%, -66%); }
+.cap.shiny .pm, .tagsh { background: color-mix(in srgb, #ff7ad9 28%, var(--card-2)); }
+.cap .who { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.cap .who b { font-size: 15px; font-weight: 800; }
+.cap .lv { color: var(--muted); font-weight: 700; font-size: 12px; }
+.tagsh { border: 2px solid var(--line); border-radius: 99px; padding: 0 8px; font-size: 11px; font-weight: 800; line-height: 17px; }
+.cap .score { border: 2px solid var(--line); border-radius: 12px; background: var(--gold-bg); padding: 4px 12px; font-weight: 800; font-size: 18px; text-align: center; line-height: 1.1; min-width: 72px; box-shadow: var(--sh-1); font-variant-numeric: tabular-nums; flex: none; }
+.cap .score small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+.events li.cap .arrow { border: 0; background: none; color: var(--muted); flex: none; }
+.events li.cap .pm .i { border: 0; background: none; }
+.cap-det { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 12px 0 4px 56px; padding: 12px 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--card-2); }
+.hex { width: 170px; flex: none; }
+.hex text { font: 700 11px var(--font); fill: var(--muted); text-anchor: middle; }
+.hex .web { fill: none; stroke: var(--dots); stroke-width: 1.5; }
+.hex .val { fill: var(--red); fill-opacity: .28; stroke: var(--red); stroke-width: 2.5; stroke-linejoin: round; }
+.ivbars { flex: 1 1 200px; display: grid; gap: 5px; }
+.ivbars > div { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; }
+.ivbars span { width: 38px; color: var(--muted); }
+.ivbars b { width: 18px; text-align: right; font-variant-numeric: tabular-nums; }
+.ivbars em { flex: 1; height: 8px; border-radius: 9px; background: var(--dots); overflow: hidden; }
+.ivbars i { display: block; height: 100%; background: var(--xp); }
+.ivbars .top i { background: var(--ok); }
+.ivbars .low i { background: var(--warn); }
+.cap-det .facts { display: grid; grid-template-columns: auto auto; gap: 8px 18px; font-size: 13px; font-weight: 700; }
+.cap-det .facts small { display: block; color: var(--muted); font-size: 11px; }
+.cap-det .noiv { margin: 0; color: var(--muted); font-weight: 600; }
+@container (max-width: 520px) {
+  .cap-det { margin-left: 0; justify-content: center; }
+  .cap-row { gap: 8px; }
+  .cap .t { min-width: 0; }
+}

@@ -4,6 +4,8 @@
 //  - GET  /api/home/me:    gold atual e nome do treinador
 // Devolve o mesmo formato de view() do AccountStats (pokeidle), para o painel e o relatório.
 
+const captures = require('./captures');
+
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v, max = 60) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 const SHINY_DEDUP_MS = 120_000;
@@ -147,10 +149,14 @@ class UltimateStats {
           }
         }
         if (foe.shiny) this.shinySeen(foe);
-        if (foe.shiny && r.captured) {
-          s.shinyCaught += 1;
-          this.emit({ kind: 'shiny-caught', name: this.wild.name });
-        }
+      }
+      if (r.captured) {
+        const mon = captures.fromUltimate(r);
+        if (mon.shiny) s.shinyCaught += 1;
+        const kind = captures.kindOf(mon);
+        if (kind) this.emit({ kind, name: mon.name, mon });
+        // Só os nomes dos campos (sem valores), para o diagnóstico: confirma o formato da captura no jogo real.
+        this.captureShape ??= { ivs: !!mon.ivs, report: Object.keys(r).join(','), capture: Object.keys(r.capture ?? {}).join(','), mon: Object.keys(r.capture?.mon ?? r.capture?.pokemon ?? {}).join(',') };
       }
       const tl = num(r.manual_capture?.capture_progress?.trainer_level);
       if (tl !== null) this.profile.level = tl;

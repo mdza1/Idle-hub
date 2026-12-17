@@ -41,6 +41,28 @@ function fakeFarm(ctx, id, i, nick, level) {
   if (i === 1) r.stats.handle({ t: 'batalha', ev: [{ k: 'marketVendido', descricao: 'Sacrifice Bone x5', valor: 250000, moeda: 'gold' }] });
 }
 
+// Capturas de exemplo: shiny, nota calculada, nota que chega depois, IV alto no Ultimate e as comuns (que não aparecem).
+function fakeCaptures(ctx, pokeId, ultId) {
+  const ivs = (hp, atk, def, spAtk, spDef, speed) => ({ hp, atk, def, spAtk, spDef, speed });
+  const poke = ctx.runtime(ctx.accountById(pokeId)).stats;
+  poke.handle({ t: 'batalha', ev: [
+    { k: 'capturado', pokemon: { id: 901, nome: 'Garchomp', level: 62, shiny: false, speciesId: 445, quality: 1.574, potencia: 4, ivs: ivs(27, 31, 22, 14, 25, 30) } },
+    { k: 'capturado', paraDepot: true, pokemon: { id: 902, nome: 'Snorlax', level: 48, shiny: true, speciesId: 143, quality: 1.312, potencia: 3, ivs: ivs(30, 26, 21, 12, 28, 9) } },
+    { k: 'capturado', pokemon: { id: 903, nome: 'Snover', level: 60, shiny: false, speciesId: 459, quality: 1.597, potencia: 3, ivs: ivs(19, 21, 27, 25, 23, 23) } },
+    { k: 'capturado', pokemon: { id: 904, nome: 'Lucario', level: 50, shiny: false, speciesId: 999999 } },
+  ] });
+  poke.handle({ t: 'estado', estado: { pkMud: [{ id: 904, nome: 'Lucario', nota: 4.12 }] } });
+  const ult = ctx.runtime(ctx.accountById(ultId)).stats;
+  const mon = (species, shiny, list, extra) => ({ species, name: species.toUpperCase(), level: 1, shiny, ivs: Object.fromEntries(['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map((k, i) => [k, list[i]])), ...extra });
+  const report = (m, more) => ({ outcome: 'win', captured: true, capture_ball: 'ultra_ball', foe: { species: m.species, name: m.name, level: 999, shiny: m.shiny }, capture: { mon: m }, ...more });
+  ult.handleApi('/api/idle/batch', { ok: true, batch_id: 'demo', encounters: 4, victories: 4, captures: 4, reports: [
+    report(mon('umbreon', true, [28, 24, 31, 19, 30, 27], { gender: 'M', nature: 'calm', ability: 'synchronize', speciesTierLabel: 'Rara' })),
+    report(mon('tyranitar', false, [31, 29, 26, 18, 24, 25], { gender: 'F', nature: 'adamant', ability: 'sand_stream', speciesTierLabel: 'Épica' }), { auto_sale: { gold: 125000 } }),
+    report(mon('pidgey', false, [10, 12, 9, 20, 15, 11], { gender: 'M' })),
+    { outcome: 'win', captured: true, foe: { species: 'gyarados', name: 'GYARADOS', level: 500, shiny: true } },
+  ] });
+}
+
 // Histórico de exemplo dos últimos dias.
 function fakeHistory(ctx, ids) {
   for (let d = 1; d <= 6; d++) {
@@ -129,8 +151,24 @@ async function demo(ctx, outDir) {
   await shot('5-historico.png');
   H.select(null, 'goals');
   await shot('6-objetivos.png');
+  await wait(4000); // lista de espécies (nota)
+  fakeCaptures(ctx, ids[0], other);
   H.select(null, 'activity');
   await shot('7-atividade.png');
+  const page = (js) => win.webContents.executeJavaScript(js);
+  console.log(`DEMO capturas: ${JSON.stringify(H.state().activity.filter((e) => e.mon).map((e) => `${e.kind} ${e.body}`))}`);
+  for (const name of ['Umbreon', 'Garchomp']) {
+    await page(`[...document.querySelectorAll('.cap-row')].find((b) => b.textContent.includes('${name}'))?.click()`);
+  }
+  await shot('18-captura-aberta.png');
+  await page('document.querySelector(\'[data-activity="caught"]\').click()');
+  await shot('19-filtro-capturas.png');
+  await page('document.querySelectorAll(\'.cap-row[aria-expanded="true"]\').forEach((b) => b.click())');
+  console.log(`DEMO abertas depois de fechar: ${await page('document.querySelectorAll(".cap-det").length')}`);
+  await page('document.querySelector(\'[data-activity="all"]\').click()');
+  await page('document.querySelector(".cap-row").click()');
+  H.select(other, 'panel');
+  await shot('20-captura-no-painel.png', 1500);
   H.select(null, 'overview');
   await shot('11-visao-geral.png');
   H.select(ids[2], 'panel');

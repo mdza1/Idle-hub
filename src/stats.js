@@ -2,6 +2,8 @@
 // Lê as mensagens do jogo (welcome, estado, batalha, amigos) e monta o painel de farm de uma conta.
 // Funciona igual no modo leve e no modo navegador (as mensagens vêm do mesmo WebSocket).
 
+const captures = require('./captures');
+
 const LOW_STOCK = 10;
 const SHINY_DEDUP_MS = 120_000;
 const DEFAULT_BOSS_TOKEN = 70000;
@@ -98,6 +100,7 @@ class AccountStats {
     this.lastShinyAt = 0;
     this.rareIds = Object.fromEntries(RARE.map((r) => [r.key, r.id]));
     this.passeUltimo = null;
+    this.noNota = new Map(); // capturas ainda sem nota: id do Pokémon → mon (a nota pode chegar logo depois)
     this.buyAcks = 0; // compras confirmadas pelo servidor (para a reposição automática)
     this.lastBuy = null;
   }
@@ -256,6 +259,17 @@ class AccountStats {
     if ('maxHp' in pk) cur.maxHp = num(pk.maxHp);
     if ('shiny' in pk) cur.shiny = pk.shiny === true;
     this.pokemons.set(id, cur);
+    const mon = this.noNota.get(id);
+    if (mon && num(pk.nota) !== null) {
+      this.noNota.delete(id);
+      mon.nota = pk.nota; // shiny já avisado: o aviso usa este mesmo objeto e passa a mostrar a nota
+      if (!mon.shiny) this.emitCapture(mon);
+    }
+  }
+
+  emitCapture(mon) {
+    const kind = captures.kindOf(mon);
+    if (kind) this.emit({ kind, name: mon.name, mon });
   }
 
   sameWild(slot) {
@@ -308,10 +322,14 @@ class AccountStats {
               s.caught[name] = c;
             }
           }
-          if (ev.pokemon && ev.pokemon.shiny) {
-            s.shinyCaught += 1;
-            this.emit({ kind: 'shiny-caught', name: str(ev.pokemon.nome) });
+          if (ev.pokemon && ev.pokemon.shiny) s.shinyCaught += 1;
+          const mon = captures.fromPokeidle(ev, name !== '?' ? name : null);
+          const id = num(ev.pokemon?.id);
+          if (mon.nota === null && id !== null) {
+            if (this.noNota.size >= 200) this.noNota.delete(this.noNota.keys().next().value);
+            this.noNota.set(id, mon);
           }
+          this.emitCapture(mon);
           break;
         }
         case 'cura':
