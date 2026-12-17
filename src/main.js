@@ -837,10 +837,10 @@ function tapUltimate(acc, wc) {
           return;
         }
         r.stats.handleApi(where, data);
-        if (r.stats.captureShape && !r.captureShapeSeen) {
-          r.captureShapeSeen = true;
-          const c = r.stats.captureShape;
-          diag(acc, `formato da captura: ivs=${c.ivs ? 'sim' : 'NÃO'} · relatório: ${c.report} · captura: ${c.capture} · pokémon: ${c.mon}`);
+        for (const [type, c] of Object.entries(r.stats.captureShapes ?? {})) {
+          if (c.logged) continue;
+          c.logged = true;
+          diag(acc, `formato da captura ${type}: ivs=${c.ivs ? 'sim' : 'NÃO'} · ${c.text}`);
         }
         if (where.startsWith('/api/idle/batch')) {
           r.gameOnline = true;

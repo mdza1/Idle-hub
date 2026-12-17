@@ -155,8 +155,11 @@ class UltimateStats {
         if (mon.shiny) s.shinyCaught += 1;
         const kind = captures.kindOf(mon);
         if (kind) this.emit({ kind, name: mon.name, mon });
-        // Só os nomes dos campos (sem valores), para o diagnóstico: confirma o formato da captura no jogo real.
-        this.captureShape ??= { ivs: !!mon.ivs, report: Object.keys(r).join(','), capture: Object.keys(r.capture ?? {}).join(','), mon: Object.keys(r.capture?.mon ?? r.capture?.pokemon ?? {}).join(',') };
+        // Só os nomes dos campos (sem valores), para o diagnóstico: uma vez para captura vendida e uma para guardada.
+        const type = r.auto_sale ? 'vendida' : 'guardada';
+        this.captureShapes ??= {};
+        const names = (v) => Object.keys(v && typeof v === 'object' ? v : {}).join(',') || '-';
+        this.captureShapes[type] ??= { ivs: mon.ivPct !== null, text: `capture: ${names(r.capture)} · mon: ${names(r.capture?.mon ?? r.capture?.pokemon)} · foe: ${names(r.foe)} · avaliação: ${names(r.capture_valuation)} · venda: ${names(r.auto_sale)} · manual: ${names(r.manual_capture)}` };
       }
       const tl = num(r.manual_capture?.capture_progress?.trainer_level);
       if (tl !== null) this.profile.level = tl;

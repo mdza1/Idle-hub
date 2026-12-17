@@ -580,7 +580,7 @@ function captureDetails(m) {
 function captureRow(e, withAccount) {
   const m = e.mon;
   const open = openCaptures.has(e.id);
-  const score = m.nota != null ? ['Nota', dec(m.nota)] : m.ivPct != null ? ['IV', `${Math.floor(m.ivPct)}%`] : null;
+  const score = m.nota != null ? ['Nota', dec(m.nota)] : m.ivPct != null ? ['IV', `${Math.round(m.ivPct)}%`] : null;
   const gender = { M: ['♂', 'macho'], F: ['♀', 'fêmea'] }[m.gender];
   return `<li class="cap ${m.shiny ? 'shiny' : ''}"><button class="cap-row" data-cap="${esc(e.id)}" aria-expanded="${open}">
     <span class="t">${time(e.at)}</span><span class="pm">${e.img ? spr(e) : ic('star')}</span>
@@ -795,7 +795,7 @@ function renderGoals() {
 const ACTIVITY_FILTERS = [
   ['all', 'Tudo', 'bell'], ['caught', 'Capturas', 'star'], ['rare', 'Drops raros', 'gem'], ['shiny', 'Shiny', 'sparkle'], ['sale', 'Vendas', 'coin'], ['pm', 'Mensagens', 'mail'], ['problem', 'Problemas', 'alert'],
 ];
-const EMPTY_ACTIVITY = { all: 'Nada por enquanto.', caught: 'Nada por aqui ainda. Entram os shinies, IV de 80% ou mais no Ultimate e nota 3,5 ou mais no pokeidle.io.', rare: 'Nenhum drop raro ainda.', shiny: 'Nenhum shiny ainda.', sale: 'Nenhuma venda ainda.', pm: 'Nenhuma mensagem.', problem: 'Nenhum problema. 👍' };
+const EMPTY_ACTIVITY = { all: 'Nada por enquanto.', caught: 'Nada por aqui ainda. Entram os shinies, IV de 75% ou mais no Ultimate e nota 3,5 ou mais no pokeidle.io.', rare: 'Nenhum drop raro ainda.', shiny: 'Nenhum shiny ainda.', sale: 'Nenhuma venda ainda.', pm: 'Nenhuma mensagem.', problem: 'Nenhum problema. 👍' };
 function matchActivity(e) {
   switch (activityFilter) {
     case 'all': return true;
@@ -817,7 +817,7 @@ function renderActivity() {
 const NOTIFY_LABELS = {
   'shiny-seen': ['Shiny apareceu', ''],
   'shiny-caught': ['Shiny capturado', ''],
-  'good-caught': ['Boa captura', 'IV de 80% ou mais no Ultimate, nota 3,5 ou mais no pokeidle.io. Desligado, ainda aparece em Atividade.'],
+  'good-caught': ['Boa captura', 'IV de 75% ou mais no Ultimate, nota 3,5 ou mais no pokeidle.io. Desligado, ainda aparece em Atividade.'],
   rare: ['Drop raro', 'Boss token, fragmentos, osso, tickets'],
   sale: ['Venda no mercado', ''],
   pm: ['Mensagem privada', ''],
