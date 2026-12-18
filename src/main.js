@@ -270,8 +270,8 @@ function sessionOf(acc) {
   const ses = session.fromPartition(partitionOf(acc));
   if (!ses.__idlehubReady) {
     ses.__idlehubReady = true;
-    // Tira "Electron" e o nome do app do user agent: fica igual ao Chrome.
-    ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|idlehub)\/\S+/gi, ''));
+    // O user agent fica o original (com "Electron"). Fingir ser o Chrome faz a verificação da Cloudflare
+    // (Turnstile) falhar, porque o resto do navegador não bate com o Chrome.
     // Sites de jogo não pedem câmera, microfone, localização etc.: só o básico é liberado.
     const ALLOWED = new Set(['fullscreen', 'pointerLock', 'clipboard-sanitized-write']);
     ses.setPermissionRequestHandler((_wc, permission, done) => done(ALLOWED.has(permission)));

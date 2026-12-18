@@ -93,7 +93,7 @@ Quem já usa Node pode rodar `npm install` e `npm start` direto.
 
 1. Na barra lateral, clique em **+ Adicionar conta** e escolha o jogo: **PokeIdle**, **Ultimate PokeIdle** ou **Outro site** (cole o endereço).
 2. Clique na conta e depois em **Abrir jogo**. Faça login uma vez; o login fica salvo no perfil daquela conta.
-3. **Login com Google, ou verificação "sou humano" falhando:** o Google não deixa entrar por navegadores embutidos. No painel da conta, use **Entrar pelo navegador**: você faz login no seu navegador normal, clica no favorito **Copiar sessão** e cola no IdleHub. O favorito copia só a chave de login daquele jogo.
+3. **Login com Google:** o Google não deixa entrar por navegadores embutidos. (O login com e-mail e senha e a verificação "sou humano" da Cloudflare funcionam dentro do IdleHub; se a verificação falhar mesmo assim, o caminho abaixo também serve.) No painel da conta, use **Entrar pelo navegador**: você faz login no seu navegador normal, clica no favorito **Copiar sessão** e cola no IdleHub. O favorito copia só a chave de login daquele jogo.
 4. Ligue a automação do próprio jogo (bolas, poções, hunt) como sempre.
 
 ### 3. No dia a dia
