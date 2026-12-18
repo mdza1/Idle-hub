@@ -20,7 +20,8 @@ const { Restock } = require('./restock');
 const { UltimateAuto } = require('./ultimate-auto');
 const { AppTray, appIcon } = require('./tray');
 const platform = require('./platform');
-const { Perf, GAME_MODES, RELOAD_CHOICES } = require('./perf');
+const { Perf, GAME_MODES, RELOAD_CHOICES, RAM_CHOICES } = require('./perf');
+const { GameWatch, isTracker, TRACKER_FILTER, newerVersion } = require('./watch');
 const { History, TICK_MS } = require('./history');
 const { Objectives } = require('./objectives');
 
@@ -104,6 +105,12 @@ const DEFAULT_SETTINGS = {
   reloadEveryMin: 0,
   reloadClearCache: false,
   autoUltra: false,
+  blockTrackers: true, // bloquear rastreadores de anúncio e estatística nas páginas dos jogos
+  ramReloadMb: 1200, // recarregar a conta que passar disso, em MB (0 = nunca)
+  stallReload: true, // pokeidle.io: recarregar quando o gold para de subir por 10 min
+  autoRetakeMin: 0, // pokeidle.io: clicar em "Jogar aqui" sozinho depois de N min (0 = não)
+  readHunt: true, // pokeidle.io: ler o ranking e os bônus da extensão /hunt (se ela estiver instalada)
+  tutorialDone: false, // passo a passo da primeira abertura já visto
   theme: 'system', // system | light | dark
   skin: 'neon', // visual: uma das SKINS (Arcade Neon é a padrão do IdleHub)
   layout: 'grid', // grid | cols | focus
@@ -118,6 +125,8 @@ function loadSettings() {
   s.notify = { ...DEFAULT_SETTINGS.notify, ...(saved.notify ?? {}) };
   s.report = { ...DEFAULT_SETTINGS.report, ...(saved.report ?? {}) };
   if (!Array.isArray(s.extensions)) s.extensions = [];
+  // Quem já usa o app (já tem contas) não vê o passo a passo da primeira abertura.
+  if (saved.tutorialDone === undefined && readJson('accounts.json', []).length) s.tutorialDone = true;
   return s;
 }
 
@@ -133,6 +142,7 @@ let viewRects = {}; // id -> área (em px da janela) onde a interface quer a aba
 // page: game | panel | overview | grid | history | goals | activity | settings
 let selected = accounts.length > 1 ? { id: null, page: 'grid' } : { id: accounts[0]?.id ?? null, page: accounts.length ? 'game' : 'overview' };
 const rt = new Map(); // id -> estado em memória da conta
+let trackersBlocked = 0; // rastreadores barrados desde que o app abriu
 const EMPTY_CATALOG = new Map();
 const history = new History();
 const objectives = new Objectives();
@@ -213,9 +223,17 @@ const accountById = (id) => accounts.find((a) => a.id === id);
 const perf = new Perf({
   account: accountById,
   settings: () => settings,
-  reload: (id, clearCache) => reloadAccount(id, clearCache),
+  reload: (id, clearCache, why) => reloadAccount(id, clearCache, why),
   changed: () => pushState(),
+  warn: (text) => systemNotice('Memória do computador', text),
 });
+
+// Aviso do sistema que não é de uma conta (ex.: memória do PC).
+function systemNotice(title, body) {
+  diag(null, `AVISO ${title}: ${body}`);
+  if (TEST || !settings.notify.low || !Notification.isSupported()) return;
+  new Notification({ title, body, silent: true }).show();
+}
 
 // ---------- contas ----------
 
@@ -258,6 +276,13 @@ function sessionOf(acc) {
     const ALLOWED = new Set(['fullscreen', 'pointerLock', 'clipboard-sanitized-write']);
     ses.setPermissionRequestHandler((_wc, permission, done) => done(ALLOWED.has(permission)));
     ses.setPermissionCheckHandler((_wc, permission) => ALLOWED.has(permission));
+    // Rastreadores de anúncio e estatística (Google Analytics, Hotjar, pixel do Facebook…): menos rede e CPU.
+    // Só os endereços da lista passam por aqui; o login e o captcha da Cloudflare não são tocados.
+    ses.webRequest.onBeforeRequest({ urls: TRACKER_FILTER }, (details, done) => {
+      const block = !!settings.blockTrackers && isTracker(details.url);
+      if (block) trackersBlocked++;
+      done({ cancel: block });
+    });
     for (const ext of settings.extensions) loadExtensionInto(ses, ext.path);
   }
   return ses;
@@ -448,11 +473,12 @@ function ensureView(acc) {
   return view;
 }
 
-async function reloadAccount(id, clearCache = false) {
+async function reloadAccount(id, clearCache = false, why = null) {
   const acc = accountById(id);
   const wc = acc && rt.get(id)?.view?.webContents;
   if (!wc || wc.isDestroyed()) return;
-  diag(acc, `recarregando a aba${clearCache ? ' (limpando cache)' : ''}`);
+  diag(acc, `recarregando a aba${clearCache ? ' (limpando cache)' : ''}${why ? `: ${why}` : ''}`);
+  if (why) onGameEvent(id, { kind: 'auto', text: `Recarreguei a conta: ${why}.` });
   if (clearCache) await wc.session.clearCache().catch(() => {});
   wc.reload();
 }
@@ -1127,7 +1153,7 @@ const EVENT_TEXT = {
   pm: (e) => [`✉️ Mensagem de ${e.from}`, e.text],
   low: (e) => ['🎒 Estoque baixo', e.text],
   faint: (e) => ['💀 Pokémon desmaiou', e.name ? `${e.name} desmaiou.` : 'Seu Pokémon desmaiou.'],
-  down: (e) => ['⚠️ Conta desconectada', e.text],
+  down: (e) => [e.title ?? '⚠️ Conta desconectada', e.text],
   auto: (e) => ['🤖 Automação', e.text],
 };
 
@@ -1326,6 +1352,38 @@ const restock = new Restock({
     pushState();
   },
 });
+// Vigia das contas do pokeidle.io (tela, evento, caça parada, "Jogar aqui", /hunt): ver watch.js.
+const watch = new GameWatch({
+  accounts: () => (TEST ? [] : accounts),
+  runtime,
+  wc: (acc) => rt.get(acc.id)?.view?.webContents ?? null,
+  isPokeidle,
+  settings: () => settings,
+  reload: (acc, why) => reloadAccount(acc.id, false, why),
+  event: (acc, text) => {
+    onGameEvent(acc.id, { kind: 'auto', text });
+    pushState();
+  },
+  notify: (acc, text) => notifyDown(acc, text, '⚠️ Confira a conta'),
+  diag,
+});
+
+// Aviso de versão nova: lê o package.json do GitHub a cada 6 h. Não baixa nem instala nada.
+const UPDATE_SOURCE = 'mdza1/Idle-hub'; // repositório do IdleHub no GitHub
+let updateInfo = null;
+async function checkUpdate() {
+  if (!UPDATE_SOURCE || TEST) return;
+  try {
+    const res = await net.fetch(`https://raw.githubusercontent.com/${UPDATE_SOURCE}/main/package.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const version = String((await res.json())?.version ?? '');
+    updateInfo = newerVersion(version, app.getVersion()) ? { version, url: `https://github.com/${UPDATE_SOURCE}` } : null;
+    pushState();
+  } catch (e) {
+    diag(null, `aviso de versão: ${e.message}`);
+  }
+}
+
 function restockTick() {
   if (TEST) return;
   for (const acc of accounts) {
@@ -1338,12 +1396,12 @@ function restockTick() {
 }
 
 const lastDownAt = new Map();
-function notifyDown(acc, text) {
+function notifyDown(acc, text, title = null) {
   const now = Date.now();
   if (now - (lastDownAt.get(acc.id) ?? 0) < 60_000) return;
   lastDownAt.set(acc.id, now);
-  diag(acc, `AVISO conta desconectada: ${text}`);
-  onGameEvent(acc.id, { kind: 'down', text });
+  diag(acc, `AVISO ${title ?? 'conta desconectada'}: ${text}`);
+  onGameEvent(acc.id, { kind: 'down', text, title });
 }
 
 // ---------- janela e layout ----------
@@ -1467,6 +1525,7 @@ function accountState(acc) {
     ultAuto: isUltimate(acc) ? ultAutoOf(acc) : null,
     autoPasse: isPokeidle(acc) ? autoPasseOf(acc) : null,
     restock: isPokeidle(acc) ? { ...restockOf(acc), job: restock.status(acc) } : null,
+    watch: isPokeidle(acc) ? watch.view(r) : null,
     recording: r.recordWanted ? { clicks: r.recorder?.count ?? 0, since: r.recorder?.startedAt ?? null } : null,
     mode: acc.mode,
     muted: !!acc.muted,
@@ -1510,14 +1569,17 @@ function snapshot() {
   const autoDone = Object.fromEntries(states.filter((s) => s.stats.passeDone).map((s) => [s.id, ['passe']]));
   return {
     selected,
-    settings: { ...settings, reloadChoices: RELOAD_CHOICES, gameModes: Object.keys(GAME_MODES) },
+    settings: { ...settings, reloadChoices: RELOAD_CHOICES, ramChoices: RAM_CHOICES, retakeChoices: RETAKE_CHOICES, gameModes: Object.keys(GAME_MODES) },
+    trackersBlocked,
+    update: updateInfo,
+    version: app.getVersion(),
     theme: themeNow(),
     presets: GAME_PRESETS,
     skins: SKINS,
     platform: platform.info(),
     max: MAX_ACCOUNTS,
     accounts: states,
-    metrics: perf.metrics.total,
+    metrics: { ...perf.metrics.total, pc: perf.metrics.pc },
     history: history.view(30),
     goals: objectives.view(accounts.map((a) => a.id), autoDone),
     activity: activity(),
@@ -1671,6 +1733,7 @@ function applyLoginItem() {
 // ---------- IPC ----------
 
 const pick = (v, list, fallback) => (list.includes(v) ? v : fallback);
+const RETAKE_CHOICES = [0, 5, 10, 15, 30, 60];
 const PAGES = ['game', 'panel', 'overview', 'grid', 'history', 'goals', 'activity', 'settings'];
 
 const handlers = {
@@ -1829,7 +1892,7 @@ const handlers = {
   },
   settings: (patch) => {
     if (patch && typeof patch === 'object') {
-      for (const k of ['sound', 'closeToTray', 'startHidden', 'startPaused', 'preventSleep', 'reloadClearCache', 'autoUltra', 'sidebarMini', 'sprites']) {
+      for (const k of ['sound', 'closeToTray', 'startHidden', 'startPaused', 'preventSleep', 'reloadClearCache', 'autoUltra', 'sidebarMini', 'sprites', 'blockTrackers', 'stallReload', 'readHunt', 'tutorialDone']) {
         if (typeof patch[k] === 'boolean') settings[k] = patch[k];
       }
       if (typeof patch.openAtLogin === 'boolean') {
@@ -1845,6 +1908,8 @@ const handlers = {
         tray?.setSkin(settings.skin);
       }
       if (patch.reloadEveryMin !== undefined) settings.reloadEveryMin = pick(Number(patch.reloadEveryMin), RELOAD_CHOICES, 0);
+      if (patch.ramReloadMb !== undefined) settings.ramReloadMb = pick(Number(patch.ramReloadMb), RAM_CHOICES, 1200);
+      if (patch.autoRetakeMin !== undefined) settings.autoRetakeMin = pick(Number(patch.autoRetakeMin), RETAKE_CHOICES, 0);
       if (patch.notify && typeof patch.notify === 'object') {
         for (const [k, v] of Object.entries(patch.notify)) if (k in settings.notify) settings.notify[k] = !!v;
       }
@@ -1945,6 +2010,8 @@ app.whenReady().then(() => {
   setInterval(historyTick, TICK_MS);
   setInterval(passeTick, 60_000);
   setInterval(restockTick, 1500);
+  checkUpdate();
+  setInterval(checkUpdate, 6 * 3600_000);
 
   if (TEST) {
     require('./devtools').run({
@@ -1961,6 +2028,7 @@ app.on('before-quit', () => {
   historyTick();
   history.save();
   perf.stop();
+  watch.stop();
   for (const r of rt.values()) r.light?.stop();
   tray?.destroy();
 });

@@ -397,3 +397,17 @@ dialog .banner { margin: 6px 0 12px; }
   .cap-row { gap: 8px; }
   .cap .t { min-width: 0; }
 }
+
+/* Aviso de versão nova (barra lateral) */
+.upd { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-weight: 800; font-size: 12px; color: var(--ink); background: var(--warn-bg); border: var(--bw) solid var(--line); border-radius: 10px; padding: 4px 8px; text-decoration: none; }
+.upd:hover { filter: brightness(1.05); }
+
+/* Passo a passo da primeira abertura */
+dialog.tutorial { text-align: center; width: min(460px, 92vw); }
+dialog.tutorial .tut-ic { display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 12px; border-radius: 50%; background: var(--card-2); border: var(--bw) solid var(--line); }
+dialog.tutorial p { min-height: 48px; }
+dialog.tutorial .tut-dots { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+dialog.tutorial .tut-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); opacity: .35; }
+dialog.tutorial .tut-dots i.on { opacity: 1; }
+dialog.tutorial .actions { justify-content: center; }
+.usage .upd { margin: 0 0 0 4px; padding: 1px 8px; }

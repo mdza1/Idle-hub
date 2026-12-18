@@ -102,12 +102,29 @@ async function demo(ctx, outDir) {
   });
   fakeHistory(ctx, ids);
   ctx.historyTick();
+  // Vigia da tela e /hunt de exemplo na primeira conta (modo navegador).
+  const now = Date.now();
+  ctx.runtime(ctx.accountById(ids[0])).watch = {
+    state: 'outra-sessao', event: { text: '+500% XP · +50% farm', xp: 500, farm: 50, leftSec: 11_520, endsAt: now + 11_520_000 }, hunt: 'Numel · Outland 13', vote: true,
+    retakes: [now - 600_000], retakeAt: now + 480_000, stall: { gold: 1, at: now, tries: 0 }, huntAt: now,
+    huntInfo: {
+      at: now, mon: { name: 'Garchomp', level: 1455 }, bonusXp: 2.85, boosts: [{ name: 'Shiny Boost', until: now + 5_400_000 }],
+      best: [
+        { slug: 'o13', name: 'Outland 13', region: 'outland', xpH: 91_200_000, goldH: 4_800_000, shinyH: 0, tags: ['melhor XP'], current: true },
+        { slug: 'o12', name: 'Outland 12', region: 'outland', xpH: 84_100_000, goldH: 4_100_000, shinyH: 0, tags: [], current: false },
+        { slug: 'tf', name: 'Torre Fantasma', region: 'kanto', xpH: 40_300_000, goldH: 6_100_000, shinyH: 0.12, tags: ['melhor gold'], current: false },
+        { slug: 'sn', name: 'Safari Noturno', region: 'johto', xpH: 22_000_000, goldH: 2_000_000, shinyH: 0.31, tags: ['melhor shiny'], current: false },
+      ],
+    },
+  };
   // Uma conta de outro jogo (só a tela, sem painel de farm).
   const other = ctx.addAccount('Ultimate', 'https://ultimatepokeidle.com/');
   win.setSize(1600, 960);
   win.center();
   win.show();
   const H = ctx.handlers;
+  // A demo começa sem contas, como uma primeira abertura: fecha o passo a passo para as fotos.
+  await win.webContents.executeJavaScript('document.querySelector("dialog.tutorial")?.close()');
   // --skin <id>: tira as fotos com essa skin (prévias das skins)
   const skinArg = process.argv.indexOf('--skin');
   if (skinArg > 0) H.settings({ skin: process.argv[skinArg + 1] });
@@ -173,6 +190,11 @@ async function demo(ctx, outDir) {
   await shot('11-visao-geral.png');
   H.select(ids[2], 'panel');
   await shot('12-painel-conta.png');
+  H.select(ids[0], 'panel');
+  await shot('21-vigia-e-hunt.png', 1500);
+  win.webContents.executeJavaScript('document.querySelector("#stage").scrollTop = 520');
+  await shot('22-melhores-hunts.png', 800);
+  win.webContents.executeJavaScript('document.querySelector("#stage").scrollTop = 0');
   // barra lateral recolhida (só os anéis); as abas do jogo se ajustam sozinhas
   H.settings({ sidebarMini: true });
   H.select(null, 'grid');
@@ -180,6 +202,8 @@ async function demo(ctx, outDir) {
   H.settings({ sidebarMini: false });
   H.select(null, 'settings');
   await shot('8-configuracoes.png');
+  await win.webContents.executeJavaScript('document.querySelector("#stage").scrollTop = [...document.querySelectorAll("#stage h2")].find((h) => h.textContent.includes("Desempenho"))?.offsetTop - 20');
+  await shot('23-configuracoes-vigia.png', 800);
   win.webContents.executeJavaScript('document.querySelector("#stage").scrollTop = 99999');
   await shot('9-configuracoes-2.png');
   H.report(true);

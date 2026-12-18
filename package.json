@@ -1,14 +1,15 @@
 {
     "name":  "idlehub",
     "productName":  "IdleHub",
-    "version":  "0.2.0",
+    "version":  "0.3.0",
     "private":  true,
     "description":  "Hub para jogos idle de navegador: várias contas lado a lado, cada uma com seu perfil, painel de farm e avisos.",
-    "license":  "MIT",
+    "license":  "AGPL-3.0-only",
     "main":  "src/main.js",
     "scripts":  {
                     "start":  "electron .",
                     "smoke":  "electron . --smoke",
+                    "test":  "node --test test",
                     "icon":  "node scripts/make-icon.js",
                     "dist":  "node scripts/make-icon.js \u0026\u0026 node scripts/brand-exe.js --remove \u0026\u0026 electron-builder --win nsis"
                 },
@@ -25,7 +26,7 @@
     "build":  {
                   "appId":  "IdleHub",
                   "productName":  "IdleHub",
-                  "copyright":  "Licença MIT",
+                  "copyright":  "Licença GNU AGPL-3.0",
                   "directories":  {
                                       "output":  "dist",
                                       "buildResources":  "build"

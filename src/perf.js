@@ -1,5 +1,6 @@
 'use strict';
 // Desempenho: recarregar sozinho, modo gráfico do jogo, economia fora da tela e RAM/CPU por conta.
+const os = require('node:os');
 const { app } = require('electron');
 
 const MIN = 60_000;
@@ -17,12 +18,30 @@ const GAME_MODES = {
   ultra: { otimizado: '0', economia: '0', ultra: '1' },
 };
 const RELOAD_CHOICES = [0, 15, 30, 60, 120, 240, 480, 720, 1440];
+// Recarregar a conta que passar de X MB de memória (0 = nunca). Ideia do Stonkshub (ajustes.js, AGPL-3.0).
+const RAM_CHOICES = [0, 800, 1200, 1600, 2000, 3000];
+const RAM_RELOAD_GAP = 30 * MIN; // a mesma conta no máximo a cada 30 min
+const PC_WARN_PCT = 90; // avisa quando a memória do PC passa disso
+const PC_WARN_GAP = 60 * MIN;
+
+// Qual conta recarregar por memória agora (ou null). Função pura para testar.
+// list: [{ id, mem (MB), shown, lastInput, lastRamReload }]
+function ramReloadPick(list, limitMb, now) {
+  if (!limitMb) return null;
+  const due = list
+    .filter((w) => w.mem > limitMb)
+    .filter((w) => now - (w.lastRamReload ?? 0) >= RAM_RELOAD_GAP)
+    .filter((w) => !w.shown || now - (w.lastInput ?? 0) > USER_IDLE)
+    .sort((a, b) => b.mem - a.mem);
+  return due[0]?.id ?? null;
+}
 
 class Perf {
   constructor(deps) {
-    this.deps = deps; // { account(id), settings(), reload(id, clearCache), changed() }
+    this.deps = deps; // { account(id), settings(), reload(id, clearCache, why), changed(), warn(text) }
     this.watches = new Map();
-    this.metrics = { total: { mem: 0, cpu: 0 }, byAccount: {} };
+    this.metrics = { total: { mem: 0, cpu: 0 }, byAccount: {}, pc: null };
+    this.pcWarnAt = 0;
     this.lastAutoReload = 0;
     this.timer = setInterval(() => this.tick(), 15_000);
     this.metricsTimer = setInterval(() => this.readMetrics(), 5_000);
@@ -121,6 +140,20 @@ class Perf {
       const mode = this.effective(id, w, now);
       if ((mode === 'ultra' && !w.ultraByUs && this.deps.account(id)?.gameMode !== 'ultra') || (mode !== 'ultra' && w.ultraByUs)) this.apply(id);
     }
+    if (now - this.lastAutoReload >= RELOAD_GAP) {
+      const list = [...this.watches].map(([id, w]) => ({
+        id, mem: this.metrics.byAccount[id]?.mem ?? 0, shown: w.hiddenSince === null, lastInput: w.lastInput, lastRamReload: w.lastRamReload,
+      }));
+      const pick = ramReloadPick(list, Number(s.ramReloadMb) || 0, now);
+      if (pick) {
+        const w = this.watches.get(pick);
+        w.lastRamReload = now;
+        w.loadedAt = now;
+        this.lastAutoReload = now;
+        this.deps.reload(pick, false, `memória acima de ${s.ramReloadMb} MB (${this.metrics.byAccount[pick]?.mem} MB)`);
+        return;
+      }
+    }
     if (!s.reloadEveryMin || now - this.lastAutoReload < RELOAD_GAP) return;
     const due = [...this.watches]
       .filter(([, w]) => now - w.loadedAt >= s.reloadEveryMin * MIN)
@@ -158,8 +191,16 @@ class Perf {
       const pm = byPid.get(w.wc.getOSProcessId());
       if (pm) byAccount[id] = { mem: Math.round(pm.mem / 1024), cpu: Math.round(pm.cpu * 10) / 10 };
     }
-    this.metrics = { total: { mem: Math.round(mem / 1024), cpu: Math.round(cpu * 10) / 10 }, byAccount };
+    const total = os.totalmem();
+    const used = total - os.freemem();
+    const pc = { totalMb: Math.round(total / 1048576), usedMb: Math.round(used / 1048576), pct: Math.round((used / total) * 100) };
+    this.metrics = { total: { mem: Math.round(mem / 1024), cpu: Math.round(cpu * 10) / 10 }, byAccount, pc };
+    const now = Date.now();
+    if (pc.pct >= PC_WARN_PCT && now - this.pcWarnAt > PC_WARN_GAP && this.watches.size) {
+      this.pcWarnAt = now;
+      this.deps.warn?.(`A memória do computador está em ${pc.pct}% (o IdleHub usa ${(this.metrics.total.mem / 1024).toFixed(1).replace('.', ',')} GB). Feche programas ou congele contas.`);
+    }
   }
 }
 
-module.exports = { Perf, GAME_MODES, RELOAD_CHOICES };
+module.exports = { Perf, GAME_MODES, RELOAD_CHOICES, RAM_CHOICES, ramReloadPick };

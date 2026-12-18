@@ -39,8 +39,10 @@ Funciona no **Windows** e no **Linux**. Vem pronto para o **pokeidle.io** e o **
 | **Atividade:** todos os avisos, com filtros. | **Ajustes:** aparência, avisos, aplicativo e contas. |
 | ![Tema escuro](design/skins/neon/14-grade-escuro.png) | ![Relatório flutuante](design/skins/neon/10-relatorio-flutuante.png) |
 | **Tema escuro.** | **Relatório flutuante:** sempre por cima das outras janelas. |
-| ![Barra recolhida](design/skins/neon/16-barra-recolhida.png) | |
-| **Barra lateral recolhida (Ctrl+B):** só o anel de cada conta, e as telas dos jogos ganham o espaço. | |
+| ![Vigia das contas](design/skins/neon/21-vigia-e-hunt.png) | ![Melhores hunts](design/skins/neon/22-melhores-hunts.png) |
+| **Vigia:** conta aberta em outro lugar, evento de XP, voto liberado e tempo até o próximo nível. | **Melhores hunts:** o ranking da extensão /hunt para o Pokémon em campo. |
+| ![Barra recolhida](design/skins/neon/16-barra-recolhida.png) | ![Ajustes do vigia](design/skins/neon/23-configuracoes-vigia.png) |
+| **Barra lateral recolhida (Ctrl+B):** só o anel de cada conta, e as telas dos jogos ganham o espaço. | **Ajustes novos:** memória, rastreadores, caça parada, voltar sozinho e /hunt. |
 
 As contas e os números das imagens são de exemplo (modo `--demo`).
 
@@ -63,6 +65,15 @@ As contas e os números das imagens são de exemplo (modo `--demo`).
 - **Barra lateral recolhível:** a setinha no topo da barra (ou **Ctrl+B**) deixa só os anéis das contas, e as telas dos jogos se ajustam na hora.
 - **Capturas na Atividade:** shiny nos dois jogos, IV de 75% ou mais no Ultimate e nota 3,5 ou mais no pokeidle.io, com a imagem do Pokémon. Clique na linha para ver os 6 IVs e o resto dos stats. As últimas 100 de cada conta ficam guardadas. Para calcular a nota, o IdleHub baixa uma vez por dia a lista pública de espécies do pokeidle.io.
 - **Shiny na bandeja:** quando aparece um shiny, o aviso do sistema vem com a foto do Pokémon e o ícone da bandeja ganha uma estrelinha que pisca até você abrir o IdleHub.
+- **Vigia das contas do pokeidle.io (modo Navegador):** a cada 30 segundos olha a tela do jogo e avisa quando a conta foi aberta em outro lugar, quando o jogo pede para aceitar Termos novos ou quando a conta saiu do login. Mostra no painel o **evento de XP** ("+500% XP, termina em 3 h") e o **voto liberado**. Se o jogo pedir para recarregar, recarrega sozinho.
+- **Caça parada no pokeidle.io:** se o gold não sobe por 10 minutos (fora do Centro Pokémon), recarrega a conta. Depois de 2 tentativas sem resolver, só avisa.
+- **Voltar sozinho (opcional, desligado por padrão):** quando abrem a conta em outro lugar, clica em **Jogar aqui** depois do tempo que você escolher. Se tomarem a conta 3 vezes em 1 hora, para e avisa.
+- **Ranking da extensão /hunt (opcional):** com a [/hunt](https://chromewebstore.google.com/detail/mhnplloljgchpfpcpbhmcokmnefodjnh) instalada (Ajustes → Extensões do Chrome), mostra no painel as melhores hunts por XP, gold e shiny para o Pokémon em campo e os bônus ativos. Só lê o que a /hunt já calculou, a cada 10 minutos.
+- **Próximo nível:** quanto tempo falta, no ritmo da sessão.
+- **Memória:** recarrega sozinha a conta que passar do limite (1,2 GB por padrão; uma por vez, nunca a que você está mexendo), mostra a memória do computador no topo e avisa quando ela passa de 90%.
+- **Bloqueio de rastreadores:** barra Google Analytics, Hotjar, pixel do Facebook e afins nas páginas dos jogos. O login e o captcha continuam funcionando.
+- **Aviso de versão nova:** a cada 6 horas confere se há versão nova aqui no GitHub e mostra um aviso no topo. Não baixa nem instala nada sozinho.
+- **Passo a passo na primeira abertura**, que dá para pular.
 
 ## Como usar
 
@@ -114,7 +125,7 @@ Cada pasta em [`design/skins/`](design/skins) tem as telas daquela skin. Para cr
 
 ## Imagens dos Pokémon
 
-As imagens são os ícones do projeto [PokéSprite](https://github.com/msikma/pokesprite). **Elas não vêm no IdleHub:** os Pokémon e os itens são © Nintendo, Creatures e GAME FREAK, e só o código deste projeto é MIT.
+As imagens são os ícones do projeto [PokéSprite](https://github.com/msikma/pokesprite). **Elas não vêm no IdleHub:** os Pokémon e os itens são © Nintendo, Creatures e GAME FREAK, e só o código deste projeto é AGPL-3.0.
 
 - O IdleHub baixa cada imagem na primeira vez que ela aparece (do jsDelivr, a CDN que serve o GitHub do PokéSprite) e guarda na pasta de dados (`sprites/`). Depois disso, funciona sem internet.
 - O único dado enviado é o nome do arquivo da imagem (por exemplo `pokemon-gen8/shiny/gengar.png`). Nada da sua conta.
@@ -148,9 +159,10 @@ Sem servidor, sem banco de dados, sem conta para criar: tudo é salvo em arquivo
 
 ## Privacidade e segurança
 
-- **Tudo fica no seu computador.** O IdleHub não tem servidor, não manda estatísticas e não fala com nada além dos sites dos jogos que você abrir e, para as imagens dos Pokémon, o jsDelivr (dá para desligar; veja [Imagens dos Pokémon](#imagens-dos-pokémon)).
+- **Tudo fica no seu computador.** O IdleHub não tem servidor, não manda estatísticas e não fala com nada além dos sites dos jogos que você abrir, do jsDelivr para as imagens dos Pokémon (dá para desligar; veja [Imagens dos Pokémon](#imagens-dos-pokémon)) e do GitHub, a cada 6 horas, só para ler o número da versão mais nova.
 - **Onde ficam os dados:** `%APPDATA%\IdleHub` (Windows) ou `~/.config/IdleHub` (Linux). Ali estão as contas, os ajustes, o histórico e o **login de cada conta** (no perfil de navegador dela). **Nunca compartilhe essa pasta**: com ela, outra pessoa entra nas suas contas.
 - **Leitura do jogo:** o painel lê as mensagens que o jogo já recebe na aba (pelo protocolo de depuração do Chromium). As rotas de login (`/api/auth/`) nunca são lidas.
+- **Vigia e /hunt:** o vigia lê a tela num "mundo isolado", que o jogo não enxerga; o chat nunca é lido. Para o ranking, o IdleHub lê o estado que a extensão /hunt guarda na página (`window.__pokeidleHunt`): só leitura, sem trocar nenhuma função da página e sem falar com o servidor do jogo. Dá para desligar em Ajustes.
 - **Gravador:** não grava senhas, texto digitado, cabeçalhos nem tokens. Nas respostas do servidor, campos como token, sessão, e-mail e telefone viram `[oculto]`. Mesmo assim, as gravações (`gravacoes/`) têm fotos da tela do jogo: revise antes de mandar para alguém.
 - **Proteções:** as janelas do IdleHub não navegam para fora do app. Links de sites só abrem no navegador se forem http/https. Os sites dos jogos não recebem câmera, microfone nem localização. Cada conta roda isolada, em sandbox.
 - **Diagnóstico:** o IdleHub mantém um `diagnostico.log` pequeno (quedas de conexão, resultados de caça, recarregamentos e avisos; no máximo 1 MB) e, quando a caça do Ultimate trava, guarda foto e texto da tela em `diagnostico-fotos/` (só as 30 últimas). Com `IDLEHUB_DEBUG=1`, também grava `ultimate-auto.log` e `estudo-ultimate.jsonl`. Tudo fica só na pasta de dados: revise antes de mandar para alguém.
@@ -175,8 +187,9 @@ Diferenças no Linux:
 ```bash
 npm install          # baixa o Electron (se falhar: node scripts/get-electron.js)
 npm start            # abre o IdleHub
+npm test             # testes das regras (vigia, memória, rastreadores, ranking da /hunt)
 npm run smoke        # teste rápido: abre com dados de teste numa pasta temporária, confere as telas e fecha
-npx electron . --demo fotos                # tira as 16 fotos da interface com contas de exemplo
+npx electron . --demo fotos                # tira as fotos da interface com contas de exemplo
 npx electron . --demo fotos --skin taverna # o mesmo, com outra skin
 npm run dist         # opcional: instalador para Windows em dist/
 ```
@@ -196,7 +209,9 @@ O instalador não é assinado: o Windows pode mostrar "O Windows protegeu o comp
 | `src/light.js` | Modo leve (conexão direta do pokeidle.io) |
 | `src/ultimate-auto.js`, `src/recorder.js` | Automação do Ultimate PokeIdle e gravador de ações |
 | `src/restock.js` | Reposição automática de Ultra Ball e Poção no pokeidle.io |
-| `src/perf.js`, `src/history.js`, `src/objectives.js` | Desempenho, histórico e objetivos |
+| `src/perf.js`, `src/history.js`, `src/objectives.js` | Desempenho (recargas, memória das contas e do PC), histórico e objetivos |
+| `src/watch.js` | Vigia das contas do pokeidle.io, ranking da /hunt e lista de rastreadores |
+| `test/` | Testes das regras puras (`npm test`) |
 | `src/tray.js`, `src/platform.js`, `src/store.js` | Ícone da bandeja (emblema de cada skin e estrela de shiny), diferenças Windows/Linux e gravação dos arquivos |
 | `src/sprites.js`, `src/sprite-names.json` | Imagens dos Pokémon: nome → arquivo, download com cache e o protocolo `sprite://` |
 | `src/devtools.js` | Modos de teste `--smoke` e `--demo` |
@@ -213,7 +228,10 @@ O instalador não é assinado: o Windows pode mostrar "O Windows protegeu o comp
 - **Ícones dos Pokémon e dos itens:** [PokéSprite](https://github.com/msikma/pokesprite), de [Michiel Sikma (msikma)](https://github.com/msikma) e colaboradores. O código e os dados do PokéSprite são MIT.
 - **Os Pokémon, seus nomes e as imagens** são © Nintendo, Creatures Inc. e GAME FREAK inc. Pokémon é marca registrada da Nintendo. O IdleHub não é ligado nem aprovado por elas, e não distribui as imagens: só as baixa para quem usa.
 - **Entrega das imagens:** [jsDelivr](https://www.jsdelivr.com).
+- **Stonkshub:** a leitura da tela do pokeidle.io, o ranking e os bônus da /hunt, a lista de rastreadores, a recarga por memória e o passo a passo foram adaptados do [Stonkshub](https://github.com/itsSupervisor/Stonkshub) (© StonksHUB, GNU AGPL-3.0). Os trechos estão marcados nos arquivos (`src/watch.js`, `src/perf.js`, `src/ui/app.js`).
 
 ## Licença
 
-[MIT](LICENSE): pode usar, copiar, alterar, distribuir e até vender, desde que mantenha o aviso de licença. A licença vale para o código do IdleHub, não para as imagens dos Pokémon (veja [Créditos](#créditos)).
+[GNU AGPL-3.0](LICENSE). Pode usar, estudar, alterar e distribuir. Se você distribuir uma versão modificada, ou rodar uma versão modificada como serviço para outras pessoas, tem que publicar o código dela também, sob a mesma licença. A licença vale para o código do IdleHub, não para as imagens dos Pokémon (veja [Créditos](#créditos)).
+
+Até a versão 0.2.0 o IdleHub era MIT. A partir da 0.3.0 é AGPL-3.0, porque passou a usar código do Stonkshub, que é AGPL-3.0.
