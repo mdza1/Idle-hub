@@ -107,15 +107,20 @@ class Perf {
       economia: localStorage.getItem('cfg-economia') === '1' ? '1' : '0',
       ultra: localStorage.getItem('cfg-ultra') === '1' ? '1' : '0',
       sair: !!document.getElementById('ultra-sair'),
+      // O jogo só monta a tela do Economia ao carregar (classe modo-economia na página).
+      ecoTela: document.documentElement.classList.contains('modo-economia'),
     }))()`);
     if (!cur) return;
     if (bgUltra && !w.ultraByUs && cur.ultra === '0') w.before = { otimizado: cur.otimizado, economia: cur.economia };
-    if (cur.otimizado === want.otimizado && cur.economia === want.economia && cur.ultra === want.ultra) {
+    // Gravado como Economia, mas a tela não está no Economia (ex.: saiu do ULTRA pelo botão): precisa recarregar.
+    const ecoPendente = want.economia === '1' && want.ultra === '0' && !cur.ecoTela;
+    if (cur.otimizado === want.otimizado && cur.economia === want.economia && cur.ultra === want.ultra && !ecoPendente) {
       w.ultraByUs = bgUltra || (w.ultraByUs && want.ultra === '1');
       return;
     }
     // Sair do ULTRA tem botão próprio no jogo: não precisa recarregar.
-    if (cur.ultra === '1' && want.ultra === '0' && cur.sair) {
+    // Menos para ir ao Economia: o botão volta para a cena, e o Economia só aparece recarregando.
+    if (cur.ultra === '1' && want.ultra === '0' && want.economia === '0' && cur.sair) {
       await run(`(() => { localStorage.setItem('cfg-otimizado', '${want.otimizado}');
         localStorage.setItem('cfg-economia', '${want.economia}');
         document.getElementById('ultra-sair')?.click(); return true; })()`);
