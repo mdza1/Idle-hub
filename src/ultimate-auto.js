@@ -22,6 +22,11 @@ const HUNT_TRIES = 3;
 const HUNT_FAIL_RELOAD_MS = 10 * 60_000;
 // Sem encontro novo na tela por esse tempo = caça travada (normal: 1 encontro a cada ~5-20 s).
 const PROGRESS_STALL_MS = 90_000;
+// 18/12: ao reabrir, o servidor dizia "caça ativa=true", mas a tela ainda mostrava o Auto Hunt desligado (ainda carregando).
+// O clique DESLIGOU a caça. Agora, antes de clicar: espera a tela assentar, abre o Navegador de caça para ver se há
+// encontros novos, e não clica se o servidor acabou de dizer que a caça está ativa ou se os encontros estão subindo.
+const SETTLE_MS = 20_000;
+const MOVING_MS = 60_000;
 
 // Lê a tela: em que parte do jogo está e se o Auto Hunt está ligado.
 const LOOK = `(() => {
@@ -124,8 +129,10 @@ const today = () => new Date().toLocaleDateString('sv-SE');
 class UltimateAuto {
   // getOpts() → { enter, hunt }; log(text) → evento na lista da conta;
   // huntingNow() → true se chegou resultado de caça há pouco (o servidor confirma que está ligado)
-  constructor(wc, getOpts, log, debugFile, huntingNow = () => false, statePath = null, stallMs = () => STALL_MS) {
+  constructor(wc, getOpts, log, debugFile, huntingNow = () => false, statePath = null, stallMs = () => STALL_MS, serverActive = () => false) {
     this.wc = wc;
+    this.serverActive = serverActive;
+    this.enteredAt = 0;
     this.stallMs = stallMs;
     this.onSince = 0;
     this.statePath = statePath;
@@ -269,13 +276,6 @@ class UltimateAuto {
     // (logo depois de entrar no jogo, o primeiro lote ainda não chegou).
     // Melhor sinal: o contador de encontros na tela. Se ele está visível, só ele decide (sem encontro novo
     // há PROGRESS_STALL_MS = travou). Sem ele, vale a regra dos lotes do servidor, que chegam a cada ~3-5 min.
-    if (s.progress) {
-      if (s.progress !== this.lastProgress) {
-        this.lastProgress = s.progress;
-        this.lastProgressAt = now;
-      }
-      this.progressSeenAt = now;
-    }
     const seesProgress = now - (this.progressSeenAt ?? 0) < 30_000;
     if (s.on === true) {
       this.onSince ||= now;
@@ -331,7 +331,19 @@ class UltimateAuto {
       this.armedUntil = now + ARM_MS; // acabou de entrar
       this.huntClicks = 0;
       this.panelDone = false;
+      this.enteredAt = now;
+      this.skipLogged = false;
     }
+    // Contador de encontros do Navegador de caça: se mudou há pouco, a caça está rodando.
+    if (s.progress) {
+      if (s.progress !== this.lastProgress) {
+        if (this.lastProgress != null) this.lastMoveAt = now;
+        this.lastProgress = s.progress;
+        this.lastProgressAt = now;
+      }
+      this.progressSeenAt = now;
+    }
+    const moving = now - (this.lastMoveAt ?? 0) < MOVING_MS;
     const sig = `${s.screen}|${s.pill}|${s.on}`;
     if (sig !== this.lastSig && this.debugFile) {
       this.lastSig = sig;
@@ -369,9 +381,21 @@ class UltimateAuto {
     // Só UM clique por entrada no jogo: o botão liga e desliga, e às vezes a tela demora a mostrar "ligado".
     // Antes ele clicava de novo 48 s depois e podia desligar a caça (visto em outro PC em 10/12).
     // O 2º e o 3º clique só se a leitura for segura (texto/aria/checkbox): pela cor dá para errar e desligar a caça.
+    // Primeiro abre o Navegador de caça (uma vez por entrada): é dele que vem o contador de encontros.
+    if (s.screen === 'game' && opts.panel && !this.panelDone && now < this.armedUntil) {
+      this.panelDone = true;
+      await this.openPanel();
+      return;
+    }
     const sure = s.how === 'texto' || s.how === 'aria' || s.how === 'checkbox';
-    if (s.screen === 'game' && s.pill && s.on === false && !this.huntingNow() && opts.hunt && now < this.armedUntil
-      && this.huntClicks < (sure ? HUNT_TRIES : 1) && now - this.lastHunt > HUNT_GAP_MS) {
+    const wantsClick = s.screen === 'game' && s.pill && s.on === false && !this.huntingNow() && opts.hunt && now < this.armedUntil
+      && this.huntClicks < (sure ? HUNT_TRIES : 1) && now - this.lastHunt > HUNT_GAP_MS;
+    if (wantsClick && (moving || this.serverActive())) {
+      if (!this.skipLogged) {
+        this.skipLogged = true;
+        this.log(moving ? 'O Auto Hunt já está caçando (os encontros estão subindo); não cliquei.' : 'O servidor diz que a caça já está ativa; esperei em vez de clicar.');
+      }
+    } else if (wantsClick && now - this.enteredAt > SETTLE_MS) {
       this.lastHunt = now;
       this.huntClicks += 1;
       await this.click(s.at);
@@ -379,12 +403,7 @@ class UltimateAuto {
       return;
     }
 
-    // Uma vez por entrada no jogo, depois do Auto Hunt: abre o Navegador de caça (é dele que vem o contador de encontros).
-    if (s.screen === 'game' && opts.panel && !this.panelDone && now < this.armedUntil) {
-      this.panelDone = true;
-      await this.openPanel();
-      return;
-    }
+
     if (s.screen === 'game' && !this.probed && this.debugFile) {
       // confere uma vez se os botões das rotinas são encontrados (sem clicar)
       this.probed = true;

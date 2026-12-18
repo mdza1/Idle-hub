@@ -461,6 +461,8 @@ function ensureView(acc) {
         () => Date.now() - (r.lastBatchAt ?? 0) < reloadWindow(r),
         path.join(app.getPath('userData'), `ultimate-rotinas-${acc.id}.json`),
         () => reloadWindow(r),
+        // O servidor disse há menos de 3 min que a caça está ativa: não clicar no Auto Hunt (o clique desligaria).
+        () => !!r.serverHunt?.active && Date.now() - r.serverHunt.at < 3 * 60_000,
       );
       r.auto.onStall = () => stallSnapshot(acc, wc);
       r.ultSince = Date.now();
@@ -856,6 +858,7 @@ function tapUltimate(acc, wc) {
           // Diagnóstico: o servidor diz se a caça está ativa e se está "suspensa" (fora de primeiro plano).
           const fg = data?.session?.foreground_batch ?? data?.foreground_batch ?? {};
           const now = `ativa=${data?.active === true && data?.session?.active !== false} suspensa=${fg.suspended === true}`;
+          r.serverHunt = { active: data?.active === true && data?.session?.active !== false, at: Date.now() };
           if (now !== r.idleState) {
             r.idleState = now;
             diag(acc, `servidor: caça ${now}${fg.suspended_at ? ` (desde ${fg.suspended_at})` : ''} · ${screenState(r)}`);
